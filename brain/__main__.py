@@ -15,6 +15,29 @@ from .repository import ScopeRepository, bundle, restore_bundle
 def parser():
     parser = argparse.ArgumentParser(prog="python -m brain")
     commands = parser.add_subparsers(dest="command", required=True)
+    for name, help_text in (
+        ("recall", "retrieve from this checkout"),
+        ("observe", "build the offline graph"),
+    ):
+        query = commands.add_parser(name, help=help_text)
+        query.add_argument("task")
+        query.add_argument("--project")
+        query.add_argument("--use-case")
+        query.add_argument("--limit", type=int, default=5)
+        if name == "recall":
+            query.add_argument("--trace", action="store_true")
+    add = commands.add_parser("add", help="write one new attributed evidence file for Git review")
+    add.add_argument("id")
+    add.add_argument("--actor", required=True)
+    add.add_argument("--kind", choices=["observation", "finding", "handoff"], default="finding")
+    add.add_argument("--title", required=True)
+    add.add_argument("--body", required=True)
+    add.add_argument("--source", required=True)
+    add.add_argument("--project")
+    add.add_argument("--follows")
+    add.add_argument("--link", action="append", default=[], help="supported record ID, repeatable")
+    check = commands.add_parser("check", help="validate knowledge and optionally compare with a base ref")
+    check.add_argument("--base", help="accepted Git ref, for example origin/main")
     init = commands.add_parser("init-demo", help="create a new instance with fictional fixtures")
     init.add_argument("--home", type=Path, required=True)
     serve = commands.add_parser("serve", help="start HTTP JSON and MCP on 127.0.0.1")
@@ -46,6 +69,10 @@ def parser():
 def main() -> int:
     os.umask(0o077)
     args = parser().parse_args()
+    if args.command in {"recall", "observe", "check", "add"}:
+        from .checkout import main as checkout
+
+        return checkout(args)
     if args.command == "init-demo":
         from .synthetic import seed
 

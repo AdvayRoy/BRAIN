@@ -198,6 +198,32 @@ def corroboration(records: dict[str, Record], project: str, key: str) -> list[Re
     return list(witnesses.values())[:10]
 
 
+def recall_context(data: dict[str, dict[str, Record]], request: Recall, heads: dict[str, str]) -> dict:
+    """Assemble a bounded result from an already authorized set of records."""
+    from .cognition import activate
+
+    corpus = [r for scope in data.values() for r in scope.values() if r.kind != "proposal"]
+    result = activate(corpus, request, now())
+    selected = []
+    claims = set()
+    for item in result["working_memory"]:
+        scope, name = item["node"].split("/")
+        record = data[scope][name]
+        selected.append({**item, "record": disclose(record, compact=True)})
+        if record.claim:
+            claims.add((scope, record.project_id, record.claim.key))
+    conflicts = [g for g in conflict_groups(corpus) if (g["scope"], g["project_id"], g["key"]) in claims]
+    if conflicts:
+        result["assessment"]["flags"].append("contradictory_claims")
+    return {
+        **result,
+        "working_memory": selected,
+        "content_trust": CONTENT_TRUST,
+        "heads": heads,
+        "conflicts": conflicts,
+    }
+
+
 class Brain:
     def __init__(self, home: Path, settings: Settings):
         self.repositories = {scope: ScopeRepository(home, scope) for scope in settings.scopes}
@@ -325,8 +351,6 @@ class Brain:
         }
 
     def recall(self, actor: Actor, request: Recall) -> dict:
-        from .cognition import activate
-
         repos = {scope: self.repo(actor, scope) for scope in sorted(set(request.scopes))}
         snapshots = {scope: repo.snapshot() for scope, repo in repos.items()}
         data = {scope: snapshot.knowledge() for scope, snapshot in snapshots.items()}
@@ -334,26 +358,7 @@ class Brain:
             project = require_record(data.get(request.project.scope, {}), request.project.id, actor)
             if project.kind != "project":
                 raise not_found()
-        corpus = [r for scope in data.values() for r in scope.values() if r.kind != "proposal"]
-        result = activate(corpus, request, now())
-        selected = []
-        claims = set()
-        for item in result["working_memory"]:
-            scope, name = item["node"].split("/")
-            record = data[scope][name]
-            selected.append({**item, "record": disclose(record, compact=True)})
-            if record.claim:
-                claims.add((scope, record.project_id, record.claim.key))
-        conflicts = [g for g in conflict_groups(corpus) if (g["scope"], g["project_id"], g["key"]) in claims]
-        if conflicts:
-            result["assessment"]["flags"].append("contradictory_claims")
-        return {
-            **result,
-            "working_memory": selected,
-            "content_trust": CONTENT_TRUST,
-            "heads": {scope: s.commit for scope, s in snapshots.items()},
-            "conflicts": conflicts,
-        }
+        return recall_context(data, request, {scope: s.commit for scope, s in snapshots.items()})
 
     def feedback(self, actor: Actor, request: Feedback) -> dict:
         repo = self.repo(actor, request.scope, "review")

@@ -1,5 +1,7 @@
 # Agent platform compatibility
 
+The everyday route is [direct Markdown or CLI access](agents.md) to a single Git checkout. The matrix below covers optional adapters. See the [Codex and Devin private pilot](handoff.md) for a live acceptance procedure.
+
 Primary documentation checked on 8 December 2026. Each row describes a product capability and a proposed BRAIN route. Platform onboarding, account entitlements and live tool invocation are unverified. The verified integrations are independent local HTTP JSON and MCP SDK clients plus direct replica workers. Wherever the host permits Python, Git and a trusted whole-scope clone, an agent can use `python -m brain local` without a network listener. The owner provisions the replica and independently controls acceptance. See the [scope boundary and handoff](operations.md).
 
 The read column covers search, record retrieval and project context. The write column covers observations, handoffs and revision-checked updates. Every write still needs BRAIN's operation-specific capability. Human review stays with a distinct credential.

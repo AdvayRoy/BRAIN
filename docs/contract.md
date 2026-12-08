@@ -1,4 +1,6 @@
-# Agent contract
+# Optional scoped agent contract
+
+For the ordinary Git checkout, use [the checkout protocol](agents.md). The JSON examples below target isolated runtime homes.
 
 All requests specify their scope. A record reference is `{"scope":"harbor","id":"harborlight"}`. IDs are lowercase ASCII slugs with digits or hyphens. The runtime authenticates and stamps the actor. A caller's `source` is a bounded citation label. It never triggers a URL fetch or file read.
 

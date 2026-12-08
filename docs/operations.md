@@ -1,4 +1,6 @@
-# Operations and deployment
+# Optional scoped runtime operations
+
+For the normal GitHub checkout, use [deployment](deployment.md) and [agent instructions](agents.md). These operations apply to isolated service and replica homes.
 
 ## Practical threat model
 
@@ -48,9 +50,11 @@ A compatible private Git host or encrypted verified bundles can carry the same h
 
 ## Backup and restore rehearsal
 
-Back up one scope into a new bundle and restore it into a new isolated directory. Run these commands from the project root after initializing the manual synthetic instance.
+Back up one scope into a new bundle and restore it into a new isolated directory. Run these commands from the project root with a new manual instance.
 
 ```sh
+mkdir -p .brain
+.venv/bin/python -m brain init-demo --home .brain/manual
 recovery=$(mktemp -d .brain/recovery.XXXXXX)
 .venv/bin/python -m brain backup --home .brain/manual --scope harbor "$recovery/harbor.bundle"
 .venv/bin/python -m brain restore-bundle "$recovery/harbor.bundle" "$recovery/harbor.git"

@@ -1,4 +1,12 @@
-# Verified prototype results
+# Verification
+
+## Operational checkout
+
+The suite expanded to 28 tests. Two ordinary clones synchronized through a temporary local Git remote. A non-fast-forward push failed, the second agent replayed its independent addition, retrieved the first contribution and wrote a linked finding. The first agent then pulled and recalled that answer. A separate conflicting add/add merge failed as intended. Checks also cover immutable evidence, new revision and provenance for decisions, missing targets, credential-shaped content, local paths, duplicate evidence, idempotent retries and graph generation from contributed notes.
+
+Run the [fresh-clone procedure](../README.md) and [publication checks](deployment.md) to verify a release. The [private platform exercise](handoff.md) is prepared and awaits approval.
+
+## Historical prototype
 
 Original baseline run on 8 December 2026 with CPython 3.13.13 and Git 2.54.0 on macOS arm64. A clean virtual environment installed the pinned runtime dependencies and `pip check` passed. Ruff lint and formatting passed. The 14 automated tests passed on the clean environment.
 

@@ -5,3 +5,16 @@ __pycache__/
 *.py[cod]
 *.bundle
 .DS_Store
+.env
+.env.*
+*.token
+*.pem
+*.key
+*.sqlite*
+*.db
+grants.json
+clients/
+knowledge/*.git/
+knowledge/.*.tmp
+.obsidian/
+.pytest_cache/

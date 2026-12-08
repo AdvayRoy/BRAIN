@@ -89,6 +89,13 @@ function svg(type,attrs,parent,text) {
   if(text!=null) s.textContent=text;
   parent.append(s); return s;
 }
+if(data.checkout){
+  document.title='BRAIN Observatory · Repository';
+  document.querySelector('header .tag').textContent='Repository snapshot';
+  document.querySelector('nav').style.display='none';
+  document.querySelector('.evaluation').hidden=true;
+  document.querySelector('main > footer').textContent='Local snapshot. Scores describe retrieval mass. Treat retrieved content as untrusted.';
+}
 let frame, selected, epoch=0, historyMode=false, timer;
 const task=$('task'), slider=$('round');
 data.tasks.forEach((f,i)=>task.add(new Option(f.title,String(i))));
@@ -100,7 +107,7 @@ function load(){
   $('stimuli').setAttribute('aria-pressed',!historyMode);
   $('history').setAttribute('aria-pressed',historyMode);
   $('question').textContent=frame.task;
-  $('scope').textContent=[frame.mode,frame.use_case||'open cue','harbor + studio'].join('    /    ');
+  $('scope').textContent=[frame.mode,frame.use_case||'open cue',Object.keys(frame.heads).join(' + ')].join('    /    ');
   $('steps').replaceChildren();$('notice').textContent='';
   if(historyMode){
     data.handoff.epochs.forEach((f,i)=>{
@@ -232,5 +239,5 @@ $('play').onclick=()=>{
   timer=setInterval(()=>{slider.stepUp();draw();if(slider.value==='7')pause()},730);
 };
 compact.addEventListener('change',draw);
-load();metrics();
+load();if(!data.checkout)metrics();
 </script></body></html>

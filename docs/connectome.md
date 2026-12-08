@@ -4,6 +4,8 @@ A cue can recover evidence the caller never named. In the fictional exhibit, **P
 
 The **symbolic layer** consists of typed records, claims, provenance, task state, relation constraints and review rules. **Associative retrieval** uses deterministic weighted graph propagation. **Learned mode** adds a small trained neural network to the ranking. These mechanisms model aspects of memory computationally. Biological fidelity, subjective understanding and a learned model of the owner remain untested.
 
+The historical experiment below uses the original isolated harbor and studio repositories. Current checkout commands read the single [engineering and creative domain](../knowledge/README.md).
+
 ## What persists
 
 | Authority | State | Recovery |
@@ -96,7 +98,7 @@ Macro recall averages the fraction of relevant items found per positive task. MR
 
 ## Git experiment and measured feedback
 
-| Snapshot in the delivered harbor history | Event |
+| Snapshot in the original local verification run | Event |
 | --- | --- |
 | `50fb2131b2` | Initial fixture with five observations and the decision |
 | `e48bee0559` | Agent A used recall, computed median 250 ms and maximum 360 ms, then saved evidence and a handoff |
@@ -108,9 +110,9 @@ The last two snapshots use the same task and evidence. The effective transition 
 
 ## Observatory and reconstruction
 
-Open the [standalone Observatory](<../../BRAIN Observatory.html>) or generate a fresh run from the [README](../README.md). The page embeds six measured stimuli and five time slices. The region layout is fixed. Node radius, region percentages, edge intensity and arrows derive from the measured trace. The sidebar holds the final working set during playback. Selecting any node reveals source, revision, gate factors and available outgoing paths. The learned view draws the deterministic graph and separately reports the reranked context.
+Run the optional experiment in the [README](../README.md) and open `.brain/experiment/observatory.html`. The page embeds six measured stimuli and five time slices. The region layout is fixed. Node radius, region percentages, edge intensity and arrows derive from the measured trace. The sidebar holds the final working set during playback. Selecting any node reveals source, revision, gate factors and available outgoing paths. The learned view draws the deterministic graph and separately reports the reranked context.
 
-Run `python -m brain.replay ../evidence` from the installed runtime to restore both supplied bundles into temporary Git stores, check their integrity, verify reachability and recompute all eleven traces and rankings using the stored requests and scoring dates. Exact equality is checked with the pinned numerical stack. Object IDs vary on a fresh experiment because Git and provenance retain real timestamps. [Machine-readable results](../../evidence/results.json)
+Run `python -m brain.replay .brain/experiment` from the installed runtime to restore both generated bundles into temporary Git stores, check their integrity, verify reachability and recompute all eleven traces and rankings using the stored requests and scoring dates. Exact equality is checked with the pinned numerical stack. Object IDs vary on a fresh experiment because Git and provenance retain real timestamps. Machine-readable results are written to `.brain/experiment/results.json`.
 
 An eventual live Observatory would compare two selected commit maps, distinguish topology changes from cue and rank changes, show each contributor's source lineage and support counterfactual removal of an edge or exclusion of a source. It should reconstruct on the authorized host with role-filtered queries, hold reviewer decisions behind distinct credentials and record accepted corrections as new Git events. Start performance work with snapshot-keyed sparse indexes and incremental record diffs. Current activation scans and vectorizes the authorized corpus per request. The prototype limits full diagnostic output to 256 eligible nodes.
 

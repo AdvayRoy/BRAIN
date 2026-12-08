@@ -1,6 +1,14 @@
 # Architecture and knowledge lifecycle
 
-## Requirements and decisions
+## Everyday checkout
+
+Use [the Markdown map](../knowledge/README.md) for this single-domain engineering and creative repository. `brain/checkout.py` reads the normal working tree, validates scoped record IDs and links and calls the same context assembly and activation engine used by the authenticated adapters. Each new contribution is one attributed, exclusively created Markdown file. Its durable publication boundary is a reviewed Git commit accepted on main. Readers may inspect local drafts. The response identifies modified checkouts as `working-tree`. Review and visibility use Git permissions. The [agent guide](agents.md) covers this workflow.
+
+## Optional scoped service and replica runtime
+
+The rest of this document describes the retained multi-scope prototype and the synthetic experiments. The authenticated runtime stores separate bare repositories under its own instance home. Use it for scoped API access, atomic project updates, explicit feedback and reviewer-driven consolidation. The checkout and demo homes contain independent datasets.
+
+### Requirements and decisions
 
 1. The knowledge owner controls the canonical files and historical revisions. A Git bundle can carry a whole scope to another host or provider.
 2. The request carries an explicit scope. The authenticated principal's grants determine whether BRAIN opens that scope's repository and which operation it can perform.
