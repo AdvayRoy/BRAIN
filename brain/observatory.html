@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>BRAIN Observatory · Harborlight</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#101519;--well:#141b20;--hair:#303b42;--quiet:#a0afb9;--mint:#86f1d3;--mono:ui-monospace,Menlo,monospace}
+body{margin:0;background:var(--bg);color:#edf2f2;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1600px;margin:auto;padding:0 3.4vw 36px}header,nav,.row,.tools,.play,.mode{display:flex;align-items:center;gap:14px}
+header{height:72px;border-bottom:1px solid var(--hair);justify-content:space-between}
+.brand{font-size:18px;letter-spacing:-.5px}.brand strong{letter-spacing:2px;font-size:14px;margin-right:10px}
+.small,small,.tag,dt{color:var(--quiet);font:11px/1.45 var(--mono)}.tag,dt{text-transform:uppercase;letter-spacing:1.25px}
+nav{justify-content:space-between;margin:25px 0 20px;flex-wrap:wrap}
+button,select{font:inherit;color:inherit;border:1px solid var(--hair);border-radius:7px;cursor:pointer;background:#182127;padding:8px 13px}
+button:hover,select:hover{border-color:var(--mint)}button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.mode{gap:2px;background:#080e11;padding:3px;border:1px solid var(--hair);border-radius:9px}.mode button{border:0;background:transparent;color:var(--quiet);font-weight:500}
+.mode [aria-pressed=true]{background:#26343c;color:#fff}select{min-width:185px;padding-right:18px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,2.25vw,36px);font-weight:500;letter-spacing:-1.1px;line-height:1.17;margin:6px 0 21px}
+h2{font-size:17px;letter-spacing:-.25px;font-weight:550}h3{font-weight:500;font-size:19px;letter-spacing:-.45px;margin:8px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,28%);gap:16px}
+.surface,aside,.evaluation{border:1px solid var(--hair);border-radius:12px;overflow:hidden;background:var(--well)}
+.surface{display:flex;flex-direction:column;background:radial-gradient(ellipse at 45% 40%,#18252c,transparent 65%),#0c1216}
+.tools,.play{padding:15px 19px;justify-content:space-between}.tools{border-bottom:1px solid var(--hair);flex-wrap:wrap}
+#canvas{flex:1;display:grid;align-items:center;background-image:radial-gradient(#8395a817 .8px,transparent .9px);background-size:16px 16px}
+svg{display:block;width:100%;overflow:visible}.node{cursor:pointer}.node:hover .point,.node:focus .point{stroke:white;stroke-width:3}
+.play{border-top:1px solid var(--hair)}#phase{width:100px;text-align:right;color:var(--mint)}input{flex:1;min-width:60px;accent-color:var(--mint)}
+#play{min-width:84px;font-size:13px}.legend{font-size:12px;color:var(--quiet);padding:0 18px 14px}
+aside{padding:20px;display:flex;flex-direction:column;gap:12px}#ranking{display:grid;gap:5px}
+.hit{border:1px solid transparent;padding:8px 9px;border-radius:6px;display:grid;grid-template-columns:8px 1fr auto;gap:9px;align-items:center;background:transparent;text-align:left;font-size:13px}
+.hit span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hit span:last-child{color:#c6d3d9;font:11px var(--mono)}.hit[aria-pressed=true]{background:#202d34;border-color:#435660}
+.dot{height:7px;width:7px;border-radius:50%}#details{border-top:1px solid var(--hair);padding-top:17px;overflow-wrap:anywhere}
+#details p{color:#c8d4da;font-size:13px;margin-bottom:11px}dl{display:grid;grid-template-columns:auto 1fr;gap:8px 15px;margin:12px 0 0}
+dd{font:11px/1.45 var(--mono);margin:0;color:#ced9dc;overflow-wrap:anywhere}
+#edges{display:flex;flex-direction:column;gap:6px;margin-top:14px}#edges button{text-align:left;padding:6px 8px;font-size:12px}
+#edges small{display:block}#notice{color:var(--mint);margin:0 0 15px;font:12px/1.6 var(--mono)}#notice:empty{display:none}
+#steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 17px}#steps:empty{display:none}#steps button{font-size:13px}#steps [aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+.evaluation{margin-top:18px;padding:18px 21px}.evalheader{display:flex;justify-content:space-between;align-items:center;gap:12px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:14px}td,th{text-align:right;padding:9px 0;border-top:1px solid var(--hair);font-weight:400;font-variant-numeric:tabular-nums}
+th{color:var(--quiet)}td:first-child,th:first-child{text-align:left}.best{color:var(--mint)}footer{margin-top:16px;color:var(--quiet);font-size:12px}
+@media(max-width:940px){.grid{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;align-items:start}#details{grid-column:2;grid-row:1/3;border:0;padding:0 0 0 8px}#canvas svg{max-height:62vh}}
+@media(max-width:600px){main{padding:0 13px 22px}header{height:56px}.brand{font-size:16px}.brand strong{font-size:12px;margin-right:5px}header .tag{font-size:9px;letter-spacing:.6px}
+nav{gap:12px;margin:15px 0}.mode,nav select{width:100%}.mode button{flex:1}aside{display:flex;padding:15px}#details{padding:12px 0 0;border-top:1px solid var(--hair)}
+#ranking,#details{width:100%}.tools,.play{padding:11px;gap:8px}.tools .small{font-size:10px}.legend{padding:2px 12px 10px}
+#phase{width:75px;font-size:10px}#play{min-width:64px;padding:7px}#canvas svg{max-height:none}.evaluation{padding:14px}td,th{font-size:11px}.evalheader{align-items:start;flex-direction:column}.evalheader select{min-width:0}}
+</style></head>
+<body><main>
+<header><div class="brand"><strong>BRAIN</strong> Observatory</div><span class="tag">Harborlight · Synthetic</span></header>
+<nav><div class="mode"><button id="stimuli" aria-pressed="true">Task stimuli</button><button id="history" aria-pressed="false">Git handoff</button></div>
+<select id="task" aria-label="Task stimulus"></select></nav>
+<div id="steps"></div><div class="tag" id="scope"></div><h1 id="question"></h1><div id="notice"></div>
+<div class="grid"><section class="surface">
+<div class="tools"><h2>Activation map</h2><span class="small" id="count"></span></div>
+<div id="canvas"><svg id="network" viewBox="0 0 820 498" role="group" aria-label="Interactive memory network"></svg></div>
+<div class="play"><button id="play">▶ Play</button><input id="round" aria-label="Activation phase" type="range" min="0" max="7" value="7"><span class="small" id="phase"></span></div>
+<p class="legend">Node size shows activation. Brighter lines carry more flow. Select a node to inspect its source.</p>
+</section>
+<aside><h2>Working memory</h2><div id="ranking"></div><section id="details" aria-live="polite"></section></aside></div>
+<section class="evaluation"><div class="evalheader"><h2>Retrieval comparison</h2>
+<select id="group" aria-label="Evaluation set"><option value="overall">All positive tasks</option><option value="associative">Associative</option><option value="direct">Direct lookups</option><option value="contextual">Contextual</option></select></div>
+<table><thead><tr><th>Method</th><th>Recall@3</th><th>MRR@3</th><th>nDCG@3</th></tr></thead><tbody id="metrics"></tbody></table><footer id="sample"></footer></section>
+<footer>Offline replay of measured snapshots. Positions group records by function. Scores describe retrieval mass. All records are fictional and untrusted.</footer>
+</main>
+<script id="report" type="application/json">__EXPERIMENT_DATA__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const data = JSON.parse($('report').textContent);
+const regions = {
+  visual:[135,123,'#b8a2ff','Visual'], taste:[390,84,'#ffac85','Creative taste'],
+  language:[674,100,'#e597ce','Language'], experience:[130,323,'#79c3fe','Experience'],
+  project:[363,262,'#8af2d4','Project'], engineering:[666,276,'#65d6e7','Engineering'],
+  ambition:[222,448,'#e8c690','Ambition'], strategy:[447,402,'#c2ee8d','Strategy'],
+  executive:[688,441,'#ff9f98','Executive']
+};
+const percent = x => (100*x).toFixed(1)+'%';
+const compact=matchMedia('(max-width:600px)');
+const phone={visual:[99,97],taste:[312,97],language:[99,234],project:[312,234],
+  experience:[99,391],engineering:[312,391],strategy:[99,537],executive:[312,537],ambition:[205,650]};
+const fmt = x => x.toFixed(3);
+const element = (type, text, parent, cls) => {
+  const el=document.createElement(type); el.textContent=text; parent.append(el);
+  if(cls) el.className=cls;
+  return el;
+};
+function svg(type,attrs,parent,text) {
+  const s=document.createElementNS('http://www.w3.org/2000/svg',type);
+  for(const [k,v] of Object.entries(attrs)) s.setAttribute(k,v);
+  if(text!=null) s.textContent=text;
+  parent.append(s); return s;
+}
+let frame, selected, epoch=0, historyMode=false, timer;
+const task=$('task'), slider=$('round');
+data.tasks.forEach((f,i)=>task.add(new Option(f.title,String(i))));
+function pause(){clearInterval(timer);timer=null;$('play').textContent='▶ Play'}
+function load(){
+  pause();slider.value=7;
+  frame=historyMode?data.handoff.epochs[epoch]:data.tasks[Number(task.value)];
+  task.hidden=historyMode;
+  $('stimuli').setAttribute('aria-pressed',!historyMode);
+  $('history').setAttribute('aria-pressed',historyMode);
+  $('question').textContent=frame.task;
+  $('scope').textContent=[frame.mode,frame.use_case||'open cue','harbor + studio'].join('    /    ');
+  $('steps').replaceChildren();$('notice').textContent='';
+  if(historyMode){
+    data.handoff.epochs.forEach((f,i)=>{
+      const b=element('button',f.title,$('steps'));b.setAttribute('aria-pressed',i===epoch);
+      b.onclick=()=>{epoch=i;load()};
+    });
+    const pair=data.handoff.feedback_effect;
+    const change='Rule activation '+percent(pair[0].target_mass)+' → '+percent(pair[1].target_mass)+' · edge multiplier ×'+pair[1].edge.plasticity.toFixed(3);
+    const notes=['Five events await analysis.','Agent A recorded the median and handed off the peak check.',
+      'Agent B counted one event above 350 ms. The project is blocked.','The reviewer accepted a lesson supported by both findings.',change];
+    $('notice').textContent=frame.heads.harbor.slice(0,9)+'  /  '+notes[epoch];
+  }
+  if(frame.mode==='learned') $('notice').textContent='The graph shows propagation. The ranked list includes the neural adjustment.';
+  selected=historyMode&&epoch>=3?'harbor/cue-latency-decision':frame.working_memory[0].node;
+  draw();
+}
+function choose(id){selected=id;draw()}
+function draw(){
+  const t=frame.trace, phase=Number(slider.value);
+  const masses=[t.seed,...t.rounds,t.stationary], mass=masses[phase];
+  const previous=masses[phase===7?7:Math.max(0,phase-1)];
+  $('phase').textContent=phase===7?'Steady state':phase===0?'Seed':'Round '+phase;
+  $('count').textContent=t.nodes.length+' nodes  /  '+t.edges.filter(e=>e.p>0).length+' active links';
+  const net=$('network');net.replaceChildren();
+  const points=new Map(), byId=new Map(t.nodes.map((n,i)=>[n.id,i]));
+  const active=frame.working_memory.find(w=>w.node===selected);
+  net.setAttribute('viewBox',compact.matches?'0 0 410 692':'0 0 820 498');
+  const labels=svg('g',{'pointer-events':'none'},net);
+  for(const [region,[desktopX,desktopY,color,label]] of Object.entries(regions)){
+    const [x,y]=compact.matches?phone[region]:[desktopX,desktopY];
+    const members=t.nodes.filter(n=>n.region===region);
+    if(!members.length)continue;
+    const total=members.reduce((v,n)=>v+mass[byId.get(n.id)],0);
+    const radius=members.length>4?51:members.length>1?34:0;
+    svg('ellipse',{cx:x,cy:y,rx:radius+34,ry:radius*.66+24,fill:color,'fill-opacity':.025+total*.09,
+      stroke:color,'stroke-opacity':.17,'stroke-dasharray':'2 5'},net);
+    members.forEach((n,j)=>{
+      const angle=2*Math.PI*j/members.length-.64;
+      points.set(n.id,[x+radius*Math.cos(angle),y+radius*.66*Math.sin(angle)]);
+    });
+    const text=svg('text',{x,y:y-radius*.66-35,'text-anchor':'middle',fill:color,
+      'font-size':13.5,'font-weight':550,stroke:'#10181d','stroke-width':4,'paint-order':'stroke'},labels,label);
+    svg('tspan',{dx:7,fill:'#a4b5c0','font-size':11,'font-family':'monospace'},text,percent(total));
+  }
+  for(const e of t.edges){
+    if(!e.p)continue;
+    const [x,y]=points.get(e.from),[u,v]=points.get(e.to);
+    const flow=phase===0?0:t.damping*previous[byId.get(e.from)]*e.p;
+    const highlighted=active&&active.path.some((id,k)=>id===e.from&&active.path[k+1]===e.to);
+    const color=highlighted?'#fff':regions[t.nodes[byId.get(e.from)].region][2];
+    const cx=(x+u)/2+(v-y)*.14,cy=(y+v)/2-(u-x)*.14;
+    const path=svg('path',{d:'M '+x+' '+y+' Q '+cx+' '+cy+' '+u+' '+v,fill:'none',stroke:color,
+      opacity:Math.min(.95,.105+Math.sqrt(flow)*2.8),'stroke-width':.8+Math.sqrt(flow)*10},net);
+    svg('title',{},path,e.relation+' · '+percent(flow));
+    if(flow>.003){
+      const a=.63,b=1-a,px=b*b*x+2*a*b*cx+a*a*u,py=b*b*y+2*a*b*cy+a*a*v;
+      const angle=Math.atan2(b*(cy-y)+a*(v-cy),b*(cx-x)+a*(u-cx))*180/Math.PI;
+      svg('path',{d:'M -4 -3 L 3 0 L -4 3',fill:'none',stroke:color,'stroke-width':1.5,
+        transform:'translate('+px+' '+py+') rotate('+angle+')'},net);
+    }
+  }
+  net.append(labels);
+  t.nodes.forEach((n,i)=>{
+    const [x,y]=points.get(n.id),color=regions[n.region][2],r=5+Math.sqrt(mass[i])*26;
+    const g=svg('g',{class:'node',tabindex:0,role:'button','aria-label':n.title,transform:'translate('+x+' '+y+')'},net);
+    svg('title',{},g,n.title+' · '+percent(mass[i]));
+    svg('circle',{r:r+7,fill:color,opacity:mass[i]>.001?.13:.025},g);
+    if(selected===n.id)svg('circle',{r:r+5,fill:'none',stroke:'#fff','stroke-width':1.4},g);
+    svg('circle',{r,class:'point',fill:mass[i]>.0001?color:'#25333b',stroke:color,'stroke-width':1.1},g);
+    g.onclick=()=>choose(n.id);
+    g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(n.id);net.querySelectorAll('.node')[i].focus()}};
+  });
+  $('ranking').replaceChildren();
+  for(const w of frame.working_memory){
+    const b=element('button','',$('ranking'),'hit');
+    b.setAttribute('aria-pressed',w.node===selected);b.title=w.record.title;
+    element('i','',b,'dot').style.background=regions[w.region][2];
+    element('span',w.record.title,b);element('span',percent(w.score),b);
+    b.onclick=()=>choose(w.node);
+  }
+  const k=byId.get(selected),n=t.nodes[k],d=$('details');d.replaceChildren();
+  element('div',n.kind+' · r'+n.revision,d,'tag');element('h3',n.title,d);
+  if(active)element('p',active.record.body,d);
+  const dl=element('dl','',d);
+  function field(key,value){element('dt',key,dl);element('dd',value,dl)}
+  field('Source',n.provenance.actor+' / '+n.provenance.source);
+  field('Status',n.basis);field('Recorded',n.provenance.recorded_at.slice(0,19)+' UTC');
+  field('Git',n.id+' @ '+frame.heads[n.id.split('/')[0]].slice(0,9));
+  field('Activation',percent(mass[k])+' · seeded '+percent(t.seed[k]));
+  if(n.palette.length){
+    field('Palette',n.palette.join(' '));
+    const row=dl.lastElementChild;
+    for(const color of n.palette){
+      const swatch=element('span','',row);
+      swatch.style.cssText='display:inline-block;width:26%;height:10px;margin:5px 4% 0 0;border-radius:2px';
+      swatch.style.backgroundColor=color;
+    }
+    if(n.visual_cue)field('RGB match',fmt(n.visual_cue));
+  }
+  if(active)field('Cue path',active.path.map(id=>t.nodes[byId.get(id)].title).join(' → '));
+  if(Object.keys(n.gates).length)field('Gates',Object.entries(n.gates).map(([key,v])=>key+' ×'+Number(v.toFixed(3))).join(' · '));
+  if(frame.mode==='learned')field('Neural gain','×'+fmt(.5+(t.learned_region_scores[n.region]??.5)));
+  const list=element('div','',d);list.id='edges';
+  const outgoing=t.edges.filter(e=>e.from===selected).sort((a,b)=>b.p-a.p);
+  for(const e of outgoing){
+    const b=element('button','→ '+t.nodes[byId.get(e.to)].title,list);
+    element('small',e.relation+' · '+(e.p?'p '+fmt(e.p)+' · weight '+fmt(e.weight):'gated off'),b);
+    b.onclick=()=>choose(e.to);
+  }
+}
+function metrics(){
+  const s=data.benchmark.summary[$('group').value];$('metrics').replaceChildren();
+  const methods={search:'Exact tokens',lexical:'TF-IDF',gated:'Gated cues',associative:'Associative',learned:'Neural rerank'};
+  const best=Math.max(...Object.keys(methods).map(m=>s[m]['recall@3']));
+  for(const [key,label] of Object.entries(methods)){
+    const tr=element('tr','',$('metrics'));if(s[key]['recall@3']===best)tr.className='best';
+    element('td',label,tr);for(const metric of ['recall@3','mrr@3','ndcg@3'])element('td',fmt(s[key][metric]),tr);
+  }
+  $('sample').textContent=s.n+' hand-labeled synthetic tasks in this set. Two empty-cue controls are scored separately. Higher is better.';
+}
+$('stimuli').onclick=()=>{historyMode=false;load()};
+$('history').onclick=()=>{historyMode=true;load()};
+$('group').onchange=metrics;task.onchange=load;
+slider.oninput=()=>{pause();draw()};
+$('play').onclick=()=>{
+  if(timer){pause();return}
+  if(slider.value==='7')slider.value=0;
+  draw();$('play').textContent='Ⅱ Pause';
+  timer=setInterval(()=>{slider.stepUp();draw();if(slider.value==='7')pause()},730);
+};
+compact.addEventListener('change',draw);
+load();metrics();
+</script></body></html>

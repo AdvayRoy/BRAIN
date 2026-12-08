@@ -1,0 +1,22 @@
+[
+  {"group":"direct","task":"Kiosk paint budget","relevant":["harbor/display-budget"]},
+  {"group":"direct","task":"Winter glove trial","relevant":["harbor/glove-trial"]},
+  {"group":"direct","task":"transfer map specimen","relevant":["studio/map-key"]},
+  {"group":"direct","task":"Visitor caption prose","relevant":["studio/visitor-caption-voice"]},
+  {"group":"direct","task":"paper log","relevant":["harbor/obsolete-run"]},
+  {"group":"direct","task":"debounce interval","relevant":["harbor/input-hypothesis"]},
+  {"group":"associative","task":"Can Pier nine pass and how should I document it?","relevant":["harbor/bench-series","harbor/cue-latency-decision","harbor/replay-protocol"]},
+  {"group":"associative","task":"What should a fogged glass incident change in the printed sign?","relevant":["studio/fog-proof","studio/signal-taste","studio/dock-poster-identity"]},
+  {"group":"associative","task":"Why wait to book a second room?","relevant":["harbor/gallery-rollout","harbor/pilot-strategy","harbor/replay-check"]},
+  {"group":"associative","task":"How do tactile stations connect to rollout checks?","relevant":["harbor/quiet-gallery","harbor/pilot-strategy","harbor/replay-check"]},
+  {"group":"associative","task":"Find the look and rationale behind the A2 arrow","relevant":["studio/dock-poster-reference","studio/dock-poster-identity","studio/signal-taste"]},
+  {"group":"associative","task":"What should accompany the graphite charts?","relevant":["studio/lab-report-identity","studio/metric-grid","studio/validation-voice"]},
+  {"group":"contextual","task":"Prepare the dock display","use_case":"exhibit-poster","relevant":["studio/dock-poster-identity","studio/visitor-caption-voice","studio/signal-taste"]},
+  {"group":"contextual","task":"Prepare the dock display","use_case":"technical-report","relevant":["studio/lab-report-identity","studio/validation-voice","studio/metric-grid"]},
+  {"group":"contextual","task":"What blocks expansion after rehearsal?","use_case":"planning","relevant":["harbor/pilot-strategy","harbor/gallery-rollout","harbor/replay-check"]},
+  {"group":"contextual","task":"Handoff the Pier nine measurements","use_case":"engineering-handoff","relevant":["harbor/bench-series","harbor/cue-latency-decision","studio/validation-voice"]},
+  {"group":"contextual","task":"What do we tell a first-time visitor?","use_case":"visitor-guide","relevant":["studio/visitor-caption-voice"]},
+  {"group":"contextual","task":"Choose directions for a crowded entrance","use_case":"wayfinding","relevant":["studio/dock-poster-identity","studio/signal-taste","studio/dock-poster-reference"]},
+  {"group":"negative","task":"quasar orbital ephemerides","relevant":[]},
+  {"group":"negative","task":"sourdough fermentation","relevant":[]}
+]

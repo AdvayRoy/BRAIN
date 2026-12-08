@@ -1,0 +1,7 @@
+.venv/
+.brain/
+__pycache__/
+.ruff_cache/
+*.py[cod]
+*.bundle
+.DS_Store
