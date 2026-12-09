@@ -2,7 +2,7 @@
 
 A GitHub-native knowledge vault for humans and their agents. Keep accepted Markdown records, project state and typed relationships in Git. Retrieve compact, attributed task context from a clone. Hand work to another agent through a reviewed change. The core runs locally with Git and Python.
 
-**[Watch the Genesis V1 introduction](https://github.com/AdvayRoy/BRAIN/releases/download/v1.0.0/BRAIN-Genesis-V1.mp4)** · 49 seconds · [4K poster](https://github.com/AdvayRoy/BRAIN/releases/download/v1.0.0/BRAIN-Genesis-Poster-4K.png)
+**[Watch BRAIN Genesis V1 · The Signal Cut](https://github.com/AdvayRoy/BRAIN/releases/download/v1.0.0/BRAIN-Genesis-Signal-Cut.mp4)** · 34 seconds · [4K poster](https://github.com/AdvayRoy/BRAIN/releases/download/v1.0.0/BRAIN-Genesis-Signal-Poster-4K.png)
 
 This repository is the reusable runtime and an explicitly fictional Builder example. Personal, Builder, Enterprise, Research and Custom share the same runtime and record format.
 
