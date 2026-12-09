@@ -1,6 +1,6 @@
 # Engineering and creative knowledge
 
-This folder is the working brain. Every other Markdown file here is a record. Start with [Harborlight](harborlight.md), the fictional museum project. Its outstanding work is [the Pier Nine handoff](pier-handoff.md). All people, observations and preferences are synthetic. An owner-confirmed label means the fictional project owner supplied the example.
+This folder is the working brain. Every other Markdown file here is a record. Start with [Mira Vale](mira-vale.md) and [Harborlight](harborlight.md), the fictional museum project. Its outstanding work is [the Pier Nine handoff](pier-handoff.md). All people, observations and preferences are synthetic. An owner-confirmed label means the fictional project owner supplied the example.
 
 | I need… | Start here | Follow through |
 | --- | --- | --- |

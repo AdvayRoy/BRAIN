@@ -19,6 +19,7 @@ STATUS = {
     "proposed": "proposed",
     "approved": "outdated",
     "rejected": "outdated",
+    "archived": "outdated",
 }
 CREDENTIAL = re.compile(r"\bbrn_[A-Za-z0-9_-]{43}\b")
 GIT_KEYS = {

@@ -15,15 +15,94 @@ from .repository import ScopeRepository, bundle, restore_bundle
 def parser():
     parser = argparse.ArgumentParser(prog="python -m brain")
     commands = parser.add_subparsers(dest="command", required=True)
+    from typing import get_args
+
+    from .instance import DOMAINS, PROFILES
+    from .model import Kind
+
+    kinds = tuple(kind for kind in get_args(Kind) if kind not in {"feedback", "proposal"})
+
+    commands.add_parser("profiles", help="list edition defaults and available domains")
+    setup = commands.add_parser("init", help="initialize an independent local brain")
+    setup.add_argument("directory")
+    setup.add_argument("--name", required=True)
+    setup.add_argument("--edition", choices=PROFILES, default="builder")
+    setup.add_argument("--owner")
+    setup.add_argument("--purpose")
+    setup.add_argument("--domain", choices=DOMAINS, action="append", default=[])
+    setup.add_argument("--repository", help="future private GitHub destination, OWNER/NAME")
+    setup.add_argument("--example", action="store_true", help="include fictional sample knowledge")
+    preflight = commands.add_parser("preflight", help="verify the intended private origin via GitHub CLI")
+    preflight.add_argument("--repository")
+    search = commands.add_parser("search", help="look up text or a record ID")
+    search.add_argument("query", nargs="?", default="")
+    search.add_argument("--kind", choices=kinds)
+    search.add_argument("--archived", action="store_true")
+    show = commands.add_parser("show", help="read one full record with provenance")
+    show.add_argument("id")
+    history = commands.add_parser("history", help="show Git history for a record")
+    history.add_argument("id")
+
+    def attribution(command):
+        command.add_argument("id")
+        command.add_argument("--actor", required=True)
+        command.add_argument("--source", required=True, help="permitted evidence or confirmation reference")
+
+    def state_options(command):
+        command.add_argument("--stage", choices=("planned", "running", "blocked", "complete"))
+        command.add_argument("--summary")
+        command.add_argument("--next-action")
+        command.add_argument("--task-status", choices=("open", "blocked", "done"))
+
+    record = commands.add_parser("record", help="draft a knowledge record for review")
+    attribution(record)
+    record.add_argument("--kind", choices=kinds, required=True)
+    record.add_argument("--title", required=True)
+    body = record.add_mutually_exclusive_group(required=True)
+    body.add_argument("--body")
+    body.add_argument("--body-file")
+    record.add_argument("--project")
+    record.add_argument("--applies", action="append", default=[])
+    record.add_argument("--palette", action="append", default=[])
+    record.add_argument("--rel", action="append", default=[], metavar="TYPE:ID[:WEIGHT[:CONTEXTS]]")
+    record.add_argument("--follows")
+    record.add_argument("--claim", nargs=2, metavar=("KEY", "VALUE"))
+    record.add_argument("--review-after", type=int, metavar="DAYS")
+    record.add_argument("--confirm-owner", action="store_true", help="the cited source confirms this claim")
+    state_options(record)
+
+    update = commands.add_parser("update", help="revise state or archive an accepted record for review")
+    attribution(update)
+    update.add_argument("--revision", type=int, required=True)
+    update.add_argument("--body")
+    update.add_argument("--confirm-owner", action="store_true")
+    lifecycle = update.add_mutually_exclusive_group()
+    lifecycle.add_argument("--archive", metavar="REASON")
+    lifecycle.add_argument("--restore", action="store_true")
+    state_options(update)
+
+    feedback = commands.add_parser("feedback", help="draft a reviewer judgment on a contextual association")
+    attribution(feedback)
+    for field in ("origin", "target", "relation", "use-case", "reason"):
+        feedback.add_argument("--" + field, required=True)
+    for field in ("origin-revision", "target-revision"):
+        feedback.add_argument("--" + field, type=int, required=True)
+    feedback.add_argument("--outcome", choices=("helpful", "unhelpful"), required=True)
+
     for name, help_text in (
         ("recall", "retrieve from this checkout"),
-        ("observe", "build the offline graph"),
+        ("observe", "build the offline vault and optional activation replay"),
+        ("context", "assemble a short, source-linked brief for an agent"),
     ):
         query = commands.add_parser(name, help=help_text)
-        query.add_argument("task")
+        if name == "observe":
+            query.add_argument("task", nargs="?")
+        else:
+            query.add_argument("task")
         query.add_argument("--project")
         query.add_argument("--use-case")
         query.add_argument("--limit", type=int, default=5)
+        query.add_argument("--palette", action="append", default=[], metavar="HEX")
         if name == "recall":
             query.add_argument("--trace", action="store_true")
     add = commands.add_parser("add", help="write one new attributed evidence file for Git review")
@@ -69,7 +148,22 @@ def parser():
 def main() -> int:
     os.umask(0o077)
     args = parser().parse_args()
-    if args.command in {"recall", "observe", "check", "add"}:
+    if args.command in {
+        "init",
+        "profiles",
+        "recall",
+        "observe",
+        "check",
+        "add",
+        "search",
+        "show",
+        "history",
+        "record",
+        "update",
+        "feedback",
+        "context",
+        "preflight",
+    }:
         from .checkout import main as checkout
 
         return checkout(args)

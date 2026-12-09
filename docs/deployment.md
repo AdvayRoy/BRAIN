@@ -22,17 +22,17 @@ python -m unittest discover -s tests -v
 
 ## First push
 
-For a new authorized deployment, set `TARGET` to the approved account and unused repository name. In a local repository with a reviewed main and no origin, use exactly one creation command. The public option is reserved for an explicitly public, synthetic release. A private installation uses `--private` instead of `--public`.
+Initialize an independent instance with [the local quickstart](using-brain.md#start-a-brain). Set its expected private repository in `brain.json`. Obtain explicit approval for creation and upload. Confirm that the target is unused and that no public upstream exists. In a clean instance with no origin, set `TARGET` to the approved `OWNER/NAME`.
 
 ```sh
-gh repo create "$TARGET" --public --source=. --remote=origin --description "Git-native engineering and creative memory for AI agents"
+gh repo create "$TARGET" --private --source=. --remote=origin
+python -m brain preflight --repository "$TARGET"
 git push -u origin main
-gh repo view "$TARGET" --json url,visibility,defaultBranchRef
 git rev-parse HEAD
 git ls-remote origin refs/heads/main
 ```
 
-Compare the two commit IDs. Clone that URL into a new directory, install `requirements-core.txt` into a fresh virtual environment, run `python -m brain check --base origin/main`, recall the Pier Nine handoff and build the Observatory. Verify a clean working tree after generation. For updates use a task branch and review. Avoid rewriting main.
+Stop if preflight fails. Compare the commit IDs, verify unauthenticated reads are denied, and enable and verify review controls. Clone independently, install the core dependencies, run `python -m brain check --base origin/main`, and try a context relevant to that instance. For subsequent updates use reviewed task branches. The public infrastructure release has its own explicitly approved review and publication process.
 
 ## Review and isolation
 

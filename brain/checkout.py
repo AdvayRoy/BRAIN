@@ -2,24 +2,24 @@
 
 import json
 import os
-import re
 import subprocess
 import tempfile
 from pathlib import Path
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 from yaml import YAMLError
 
+from . import vault
 from ._vendor.khala import rules
 from ._vendor.khala.store import StoreError
 from .auth import Actor
-from .model import EvidenceInput, Link, Recall, Record, Ref
-from .repository import CREDENTIAL, decode, encode, git_environment
+from .instance import DOMAINS, PROFILES, initialize, read_config, safe_text
+from .model import EvidenceInput, Link, Recall, Record, Ref, Slug
+from .repository import STATUS, decode, encode, git_environment
 from .service import conflict_groups, evidence_record, normalize, recall_context
 
 SCOPE = "workshop"
 ROOT = Path(__file__).resolve().parents[1]
-LOCAL_PATH = re.compile(r"(?:/(?:Users|home|private/var|tmp)/|[A-Za-z]:[\\/]Users[\\/])", re.IGNORECASE)
 
 
 def git(root, *args):
@@ -47,21 +47,24 @@ def read_notes(root: Path) -> dict[str, Record]:
         if path.suffix != ".md" or path.stat().st_size > rules.MAX_BYTES:
             raise ValueError("Expected Markdown files of at most 64 KiB in knowledge/.")
         text = path.read_text(encoding="utf-8")
-        if CREDENTIAL.search(text) or rules.SECRET.search(text) or LOCAL_PATH.search(text):
-            raise ValueError("Remove possible credentials or local paths from knowledge.")
+        safe_text(text)
         if path.name == "README.md":
             continue
         try:
             rules.check_write(text, None, lambda scope: scope == SCOPE, lambda _: False)
             note = decode(path.name, text, SCOPE)
             meta = rules.meta(text)
-            if (meta["name"], meta["type"]) != (note.ref.id, note.kind):
+            if (meta["name"], meta["type"], meta["status"]) != (
+                note.ref.id,
+                note.kind,
+                STATUS[note.lifecycle],
+            ):
                 raise ValueError("metadata mismatch")
             if not note.body.strip():
                 raise ValueError("empty content")
             if note.provenance.recorded_at.utcoffset() is None:
                 raise ValueError("missing time zone")
-            if note.lifecycle not in {"active", "evidence"} or note.kind in {"feedback", "proposal"}:
+            if note.lifecycle not in {"active", "evidence", "archived"} or note.kind == "proposal":
                 raise ValueError("review material belongs in the review workflow")
             if note.kind in {"finding", "handoff", "observation"} and (
                 note.basis != "agent-reported" or note.lifecycle != "evidence"
@@ -72,11 +75,20 @@ def read_notes(root: Path) -> dict[str, Record]:
                 f"Invalid record in {path.name}. Check frontmatter, identity and evidence status."
             ) from exc
         notes[note.ref.id] = note
-    if not notes:
-        raise ValueError("No knowledge records found.")
+    seen = set()
     for note in notes.values():
         validate_links(note, notes)
+        vault.check_record(note, notes)
+        if note.signal:
+            signature = feedback_key(note)
+            if signature in seen:
+                raise ValueError("Duplicate reviewer judgment for the same association and revisions.")
+            seen.add(signature)
     return notes
+
+
+def feedback_key(note):
+    return note.provenance.actor, note.signal.model_dump_json(exclude={"outcome"})
 
 
 def validate_links(note, notes):
@@ -96,10 +108,12 @@ def check_revisions(root, notes, base):
     """Check a proposed working tree against the last accepted ref, including concurrent edits."""
     commit = git(root, "rev-parse", "--verify", "--end-of-options", base + "^{commit}")
     git(root, "merge-base", "--is-ancestor", commit, "HEAD")
+    established = set()
     for name in git(root, "ls-tree", "--name-only", commit + ":knowledge").splitlines():
         if name == "README.md":
             continue
         old = decode(name, git(root, "show", f"{commit}:knowledge/{name}"), SCOPE)
+        established.add(old.ref.id)
         new = notes.get(old.ref.id)
         if not new:
             raise ValueError(f"Missing established record {name}.")
@@ -108,10 +122,22 @@ def check_revisions(root, notes, base):
             update={"body": new.body.rstrip()}
         ):
             continue
+        if old.kind != new.kind:
+            raise ValueError(f"Preserve the established record kind for {name}.")
         if old.lifecycle == "evidence":
             raise ValueError(f"Preserve {name} and add a linked correction.")
         if new.revision != old.revision + 1 or new.provenance == old.provenance:
             raise ValueError(f"Update the revision and provenance of {name} against {base}.")
+
+    for slug in notes.keys() - established:
+        note = notes[slug]
+        if note.revision != 1:
+            raise ValueError(f"New record {slug} must start at revision 1.")
+        if note.signal and (notes[note.signal.origin].revision, notes[note.signal.target].revision) != (
+            note.signal.origin_revision,
+            note.signal.target_revision,
+        ):
+            raise ValueError(f"New feedback {slug} refers to stale revisions.")
 
 
 def add_note(folder, notes, args):
@@ -122,10 +148,14 @@ def add_note(folder, notes, args):
     links = [Link(relation="documents", target=args.project)] if args.project else []
     links.extend(Link(relation="supports", target=name) for name in dict.fromkeys(args.link))
     note = evidence_record(SCOPE, args.id, args.kind, Actor(args.actor, {}), evidence, args.project, links)
+    return create_note(folder, notes, note)
+
+
+def create_note(folder, notes, note):
     validate_links(note, notes)
+    vault.check_record(note, notes)
     content = encode(note, None)
-    if LOCAL_PATH.search(content):
-        raise ValueError("Use a repository-relative source and remove local paths.")
+    safe_text(content)
     target = folder / f"{note.ref.id}.md"
     existing = notes.get(note.ref.id)
     if existing:
@@ -135,13 +165,17 @@ def add_note(folder, notes, args):
         raise ValueError("Record ID already in use. Choose a new ID for a distinct observation.")
     for other in notes.values():
         if (
-            other.kind == note.kind
+            not note.signal
+            and other.kind == note.kind
+            and other.applies_to == note.applies_to
             and other.project_id == note.project_id
             and normalize(other.body) == normalize(note.body)
-            and other.provenance.actor == args.actor
-            and other.provenance.source == evidence.source
+            and other.provenance.actor == note.provenance.actor
+            and other.provenance.source == note.provenance.source
         ):
             raise ValueError(f"Possible duplicate of {other.ref.id}. Inspect the prior record first.")
+    if note.signal and any(r.signal and feedback_key(r) == feedback_key(note) for r in notes.values()):
+        raise ValueError("Duplicate reviewer judgment for the same association and revisions.")
     # Link a complete file into place exclusively, even if another process chose the same ID.
     with tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", dir=folder, suffix=".tmp", prefix="."
@@ -152,24 +186,50 @@ def add_note(folder, notes, args):
     return {"created": "knowledge/" + target.name, "basis": note.basis}
 
 
-def observe(root, result, args):
+def observe(root, result, args, notes, config, head):
+    from .cognition import REGION
     from .observatory import render
 
-    if not result["working_memory"] or not result.get("trace", {}).get("rounds"):
-        raise ValueError("Choose a matching cue and at most 256 eligible nodes for a replay.")
     folder = root / ".brain"
     if folder.is_symlink():
         raise ValueError("Expected a local .brain directory.")
     folder.mkdir(mode=0o700, exist_ok=True)
-    frame = {"title": args.task, "task": args.task, "use_case": args.use_case, **result}
+    records = [
+        r.model_dump(mode="json", exclude_none=True) | {"region": REGION.get(r.kind, "review")}
+        for r in notes.values()
+    ]
+    tasks = [{"title": args.task, "task": args.task, "use_case": args.use_case, **result}] if result else []
+    history = git(root, "log", "-20", "--format=%h%x09%as%x09%s", "--", "knowledge").splitlines()
+    report = {
+        "checkout": True,
+        "tasks": tasks,
+        "records": records,
+        "head": head,
+        "history": history,
+        "instance": config.model_dump(mode="json") if config else None,
+        "conflicts": conflict_groups(list(notes.values())),
+    }
     with tempfile.TemporaryDirectory(dir=folder) as temp:
         page = Path(temp) / "observatory.html"
-        render({"checkout": True, "tasks": [frame]}, page)
+        render(report, page)
+        page.chmod(0o600)
         page.replace(folder / "observatory.html")
-    return {"page": ".brain/observatory.html", "nodes": len(frame["trace"]["nodes"])}
+    return {
+        "page": ".brain/observatory.html",
+        "records": len(records),
+        "nodes": len((result or {}).get("trace", {}).get("nodes", [])),
+        "flags": (result or {}).get("assessment", {}).get("flags", []),
+    }
 
 
 def run(root, args):
+    if args.command == "profiles":
+        return {"editions": PROFILES, "domains": DOMAINS}
+    if args.command == "init":
+        return initialize(root, args)
+    config = read_config(root)
+    if args.command == "preflight":
+        return vault.preflight(root, config, args.repository)
     notes = read_notes(root)
     if args.command == "check":
         if args.base:
@@ -179,37 +239,79 @@ def run(root, args):
             "links": sum(len(r.links) for r in notes.values()),
             "conflicts": conflict_groups(list(notes.values())),
         }
+    if args.command == "search":
+        return vault.search(notes, args)
     if args.command == "add":
         return add_note(root / "knowledge", notes, args)
+    if args.command in {"record", "feedback"}:
+        note = (
+            vault.make_record(args, SCOPE) if args.command == "record" else vault.feedback(args, notes, SCOPE)
+        )
+        return create_note(root / "knowledge", notes, note)
+    if args.command in {"show", "history", "update"}:
+        slug = TypeAdapter(Slug).validate_python(args.id)
+        if slug not in notes:
+            raise ValueError("Unknown record. Use search to find an ID.")
+        path = f"knowledge/{slug}.md"
+        if args.command == "history":
+            return git(root, "log", "-30", "--format=%h %as %s", "--", path)
+        note = notes[slug]
+        if args.command == "show":
+            return note.model_dump(mode="json")
+        changed = vault.update(args, note)
+        vault.check_record(changed, notes)
+        return vault.save_update(root / path, changed, note)
     project = Ref(scope=SCOPE, id=args.project) if args.project else None
-    if project and (project.id not in notes or notes[project.id].kind != "project"):
-        raise ValueError("Unknown project.")
-    request = Recall(
-        task=args.task,
-        scopes=[SCOPE],
-        use_case=args.use_case,
-        project=project,
-        limit=args.limit,
-        trace=args.command == "observe" or args.trace,
-    )
+    if project and (
+        project.id not in notes
+        or notes[project.id].kind != "project"
+        or notes[project.id].lifecycle != "active"
+    ):
+        raise ValueError("Unknown or archived project.")
     head = git(root, "rev-parse", "HEAD")
-    if git(root, "status", "--porcelain", "--", "knowledge"):
+    if git(root, "status", "--porcelain", "--", "knowledge", "brain.json"):
         head = "working-tree"
-    result = recall_context({SCOPE: notes}, request, {SCOPE: head})
-    return observe(root, result, args) if args.command == "observe" else result
+    result = None
+    if args.task:
+        request = Recall(
+            task=args.task,
+            scopes=[SCOPE],
+            use_case=args.use_case,
+            project=project,
+            limit=args.limit,
+            palette=getattr(args, "palette", []),
+            trace=args.command == "observe" or getattr(args, "trace", False),
+        )
+        result = recall_context({SCOPE: notes}, request, {SCOPE: head})
+    elif args.command != "observe":
+        raise ValueError("Provide a task for this command.")
+    if args.command == "observe":
+        return observe(root, result, args, notes, config, head)
+    if args.command == "context":
+        return vault.agent_context(args, result, config, notes.get(project.id) if project else None)
+    return result
 
 
 def main(args):
     try:
-        print(json.dumps(run(ROOT, args), ensure_ascii=False, indent=2))
+        result = run(ROOT, args)
+        print(result if isinstance(result, str) else json.dumps(result, ensure_ascii=False, indent=2))
     except (ValidationError, YAMLError, StoreError):
         raise SystemExit(
             "Invalid record or arguments. Check IDs, lengths and the knowledge format."
         ) from None
     except subprocess.SubprocessError:
         raise SystemExit("Git operation failed. Check the checkout, base ref and ancestry.") from None
+    except FileExistsError:
+        raise SystemExit(
+            "An update already exists or is in progress. Inspect the checkout before retrying."
+        ) from None
+    except FileNotFoundError:
+        raise SystemExit(
+            "A file or command is missing. Check paths and install Git or gh as needed."
+        ) from None
     except OSError:
-        raise SystemExit("File operation failed. Check for concurrent contributions and retry.") from None
+        raise SystemExit("File operation failed. Check checkout permissions and local storage.") from None
     except (ValueError, rules.RuleError) as exc:
         raise SystemExit(str(exc)) from None
     return 0

@@ -43,10 +43,51 @@ th{color:var(--quiet)}td:first-child,th:first-child{text-align:left}.best{color:
 nav{gap:12px;margin:15px 0}.mode,nav select{width:100%}.mode button{flex:1}aside{display:flex;padding:15px}#details{padding:12px 0 0;border-top:1px solid var(--hair)}
 #ranking,#details{width:100%}.tools,.play{padding:11px;gap:8px}.tools .small{font-size:10px}.legend{padding:2px 12px 10px}
 #phase{width:75px;font-size:10px}#play{min-width:64px;padding:7px}#canvas svg{max-height:none}.evaluation{padding:14px}td,th{font-size:11px}.evalheader{align-items:start;flex-direction:column}.evalheader select{min-width:0}}
+
+[hidden]{display:none!important}
+.brand strong{color:var(--mint)}
+.surface{align-self:start}
+#instance-label{max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vault{margin-bottom:20px}
+.vault-tools{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 14px}
+.vault-tools input,.vault-tools select{color:inherit;background:#10181e;border:1px solid var(--hair);padding:9px 12px;border-radius:7px;min-width:0}
+.vault-tools input{min-width:min(240px,100%)}
+.vault-grid{display:grid;grid-template-columns:minmax(220px,31%) minmax(0,1fr);gap:16px}
+#vault-list,#vault-detail,#commit-list{background:var(--well);border:1px solid var(--hair);border-radius:10px;padding:14px;min-width:0}
+#vault-list{max-height:65vh;overflow:auto;align-self:start;display:grid;gap:4px}
+#vault-list button{width:100%;text-align:left;border:1px solid transparent;padding:8px;background:transparent;overflow-wrap:anywhere}
+#vault-list button[aria-pressed=true]{border-color:#526b65;background:#202e35}
+#vault-list small{display:block}
+#vault-detail{padding:22px;overflow-wrap:anywhere;min-height:200px}
+.record-body{white-space:pre-wrap;color:#dae4e7;margin-bottom:14px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.pills button{font-size:12px;padding:6px 8px}
+#snapshot{margin:5px 0 20px;overflow-wrap:anywhere}
+#commit-list{list-style:none;margin:0;padding:8px 15px}
+#commit-list li{padding:8px 0;border-bottom:1px solid var(--hair);overflow-wrap:anywhere}
+#commit-list li:last-child{border-bottom:0}
+@media(max-width:650px){.vault-grid{grid-template-columns:1fr}#vault-list{max-height:32vh}#vault-detail{padding:15px}.vault-tools>*{width:100%}}
 </style></head>
 <body><main>
-<header><div class="brand"><strong>BRAIN</strong> Observatory</div><span class="tag">Harborlight · Synthetic</span></header>
-<nav><div class="mode"><button id="stimuli" aria-pressed="true">Task stimuli</button><button id="history" aria-pressed="false">Git handoff</button></div>
+<header><div class="brand"><strong>BRAIN</strong> Observatory</div><span class="tag" id="instance-label">Harborlight · Synthetic</span></header>
+<nav id="vault-nav" hidden aria-label="Observatory views"><div class="mode">
+<button id="browse-mode" aria-pressed="true">Knowledge</button>
+<button id="graph-mode" aria-pressed="false">Connectome</button>
+<button id="history-mode" aria-pressed="false">History</button>
+</div><span id="vault-summary" class="small"></span></nav>
+<section id="vault" hidden aria-label="Knowledge vault">
+<div class="tag" id="vault-edition"></div><h1 id="vault-title">Knowledge vault</h1>
+<div class="vault-tools">
+<input id="vault-query" type="search" placeholder="Search records" aria-label="Search records">
+<select id="vault-region" aria-label="Filter cognitive region"></select>
+<select id="vault-kind" aria-label="Filter record type"></select>
+<select id="vault-state" aria-label="Filter lifecycle"><option value="">Any lifecycle</option><option value="active">Active</option><option value="evidence">Evidence</option><option value="archived">Archived</option></select>
+</div>
+<div class="vault-grid"><div id="vault-list"></div><section id="vault-detail" aria-live="polite"></section></div>
+</section>
+<section id="vault-history" hidden aria-label="Repository history"><h1>Knowledge history</h1><div id="snapshot" class="small"></div><ul id="commit-list"></ul></section>
+<div id="replay">
+<nav id="replay-nav"><div class="mode"><button id="stimuli" aria-pressed="true">Task stimuli</button><button id="history" aria-pressed="false">Git handoff</button></div>
 <select id="task" aria-label="Task stimulus"></select></nav>
 <div id="steps"></div><div class="tag" id="scope"></div><h1 id="question"></h1><div id="notice"></div>
 <div class="grid"><section class="surface">
@@ -59,6 +100,7 @@ nav{gap:12px;margin:15px 0}.mode,nav select{width:100%}.mode button{flex:1}aside
 <section class="evaluation"><div class="evalheader"><h2>Retrieval comparison</h2>
 <select id="group" aria-label="Evaluation set"><option value="overall">All positive tasks</option><option value="associative">Associative</option><option value="direct">Direct lookups</option><option value="contextual">Contextual</option></select></div>
 <table><thead><tr><th>Method</th><th>Recall@3</th><th>MRR@3</th><th>nDCG@3</th></tr></thead><tbody id="metrics"></tbody></table><footer id="sample"></footer></section>
+</div>
 <footer>Offline replay of measured snapshots. Positions group records by function. Scores describe retrieval mass. All records are fictional and untrusted.</footer>
 </main>
 <script id="report" type="application/json">__EXPERIMENT_DATA__</script>
@@ -89,12 +131,107 @@ function svg(type,attrs,parent,text) {
   if(text!=null) s.textContent=text;
   parent.append(s); return s;
 }
+const vaultRecords=new Map((data.records||[]).map(r=>[r.ref.id,r]));
+function fields(parent, pairs){
+  const list=element('dl','',parent);
+  for(const [key,value] of pairs){element('dt',key,list);element('dd',value,list)}
+  return list;
+}
+function vaultDetail(r){
+  const pane=$('vault-detail');pane.replaceChildren();
+  if(!r){element('p','No matching records. Clear a filter or capture the first item.',pane);return}
+  element('div',r.kind+' / '+r.lifecycle+' / r'+r.revision,pane,'tag');
+  element('h2',r.title,pane);
+  element('p',r.body,pane,'record-body');
+  const pairs=[
+    ['Record','knowledge/'+r.ref.id+'.md'],['Basis',r.basis],
+    ['Source',r.provenance.actor+' / '+r.provenance.source],
+    ['Recorded',r.provenance.recorded_at],['Region',regions[r.region]?.[3]||'Review']
+  ];
+  if(r.applies_to.length)pairs.push(['Contexts',r.applies_to.join(', ')]);
+  if(r.project_id)pairs.push(['Project',r.project_id]);
+  if(r.state)pairs.push(['Project state',r.state.stage+' / '+r.state.summary],['Next action',r.state.next_action||'—']);
+  if(r.task_status)pairs.push(['Task status',r.task_status]);
+  if(r.claim)pairs.push(['Claim',r.claim.key+' = '+r.claim.value]);
+  if(r.signal)pairs.push(['Judgment',r.signal.outcome+' / '+r.signal.use_case+' / '+r.signal.origin+' → '+r.signal.target]);
+  if(r.review_reason)pairs.push(['Review reason',r.review_reason]);
+  if(r.palette.length)pairs.push(['Palette',r.palette.join(' ')]);
+  fields(pane,pairs);
+  if(r.palette.length){
+    const bar=element('div','',pane,'pills');
+    for(const color of r.palette){
+      const swatch=element('span',color,bar,'small');
+      swatch.style.borderBottom='5px solid '+color;
+    }
+  }
+  const others=(data.conflicts||[]).filter(group=>r.claim&&group.key===r.claim.key&&(group.project_id||null)===(r.project_id||null));
+  for(const group of others)element('p','Conflicting claims: '+group.claims.map(x=>x.ref.id+' = '+x.value).join(' · '),pane);
+  const edges=element('div','',pane,'pills');
+  const connected=r.links.map(x=>[x.target,x.relation+' → '+x.target+' · '+x.weight+(x.contexts.length?' / '+x.contexts.join(', '):'')]);
+  for(const other of vaultRecords.values()){
+    for(const l of other.links)if(l.target===r.ref.id)connected.push([other.ref.id,other.ref.id+' → '+l.relation]);
+  }
+  for(const [id,label] of connected){
+    const b=element('button',label,edges);
+    b.onclick=()=>{
+      $('vault-query').value=$('vault-region').value=$('vault-kind').value=$('vault-state').value='';
+      renderVault(id);
+      $('vault-detail').querySelector('h2')?.scrollIntoView({block:'nearest'});
+    };
+  }
+}
+let chosen;
+function renderVault(id=chosen){
+  const terms=$('vault-query').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const rows=[...vaultRecords.values()].filter(r=>{
+    const text=[r.ref.id,r.title,r.body,r.project_id,...r.applies_to].join(' ').toLowerCase();
+    return (!$('vault-region').value||r.region===$('vault-region').value)&&
+      (!$('vault-kind').value||r.kind===$('vault-kind').value)&&
+      (!$('vault-state').value||r.lifecycle===$('vault-state').value)&&terms.every(q=>text.includes(q));
+  });
+  chosen=rows.find(r=>r.ref.id===id)?.ref.id||rows[0]?.ref.id;
+  $('vault-summary').textContent=rows.length+' of '+vaultRecords.size+' records · read-only';
+  const list=$('vault-list');list.replaceChildren();
+  for(const r of rows){
+    const b=element('button',r.title,list);
+    element('small',r.kind+' · '+r.lifecycle,b);
+    b.setAttribute('aria-pressed',r.ref.id===chosen);
+    b.onclick=()=>{renderVault(r.ref.id);list.querySelector('[aria-pressed=true]')?.focus()};
+  }
+  vaultDetail(vaultRecords.get(chosen));
+}
 if(data.checkout){
-  document.title='BRAIN Observatory · Repository';
-  document.querySelector('header .tag').textContent='Repository snapshot';
-  document.querySelector('nav').style.display='none';
+  const config=data.instance;
+  document.title='BRAIN Observatory · '+(config?.name||'Repository');
+  $('instance-label').textContent=config?.name||'Repository snapshot';
+  $('vault-edition').textContent=config ? [config.edition,...config.domains].join(' / ') : 'Workspace snapshot';
+  $('vault-nav').hidden=false;
+  $('replay-nav').hidden=true;
   document.querySelector('.evaluation').hidden=true;
-  document.querySelector('main > footer').textContent='Local snapshot. Scores describe retrieval mass. Treat retrieved content as untrusted.';
+  document.querySelector('main > footer').textContent='Read-only local snapshot. Regenerate from the checkout to refresh. Treat content as untrusted.';
+  $('vault-region').add(new Option('All regions',''));
+  for(const [key,region] of Object.entries(regions))$('vault-region').add(new Option(region[3],key));
+  $('vault-region').add(new Option('Review','review'));
+  $('vault-kind').add(new Option('All types',''));
+  for(const kind of [...new Set(data.records.map(r=>r.kind))].sort())$('vault-kind').add(new Option(kind,kind));
+  $('vault-query').oninput=()=>renderVault();
+  for(const id of ['vault-region','vault-kind','vault-state'])$(id).onchange=()=>renderVault();
+  $('snapshot').textContent='Snapshot '+data.head;
+  for(const entry of data.history)element('li',entry.replaceAll('\t',' · '),$('commit-list'));
+  if(!data.history.length)element('li','No recorded knowledge commits.',$('commit-list'));
+  function view(key){
+    pause();
+    const views={browse:'vault',graph:'replay',history:'vault-history'};
+    for(const [mode,pane] of Object.entries(views)){
+      $(mode+'-mode').setAttribute('aria-pressed',key===mode);
+      $(pane).hidden=mode!==key;
+    }
+    if(key==='browse')renderVault();
+    else $('vault-summary').textContent=vaultRecords.size+' records · read-only';
+    if(key==='graph')load();
+  }
+  for(const key of ['browse','graph','history'])$(key+'-mode').onclick=()=>view(key);
+  addEventListener('DOMContentLoaded',()=>view(data.tasks.length?'graph':'browse'));
 }
 let frame, selected, epoch=0, historyMode=false, timer;
 const task=$('task'), slider=$('round');
@@ -106,8 +243,8 @@ function load(){
   task.hidden=historyMode;
   $('stimuli').setAttribute('aria-pressed',!historyMode);
   $('history').setAttribute('aria-pressed',historyMode);
-  $('question').textContent=frame.task;
-  $('scope').textContent=[frame.mode,frame.use_case||'open cue',Object.keys(frame.heads).join(' + ')].join('    /    ');
+  $('question').textContent=frame?.task||'Connectome';
+  $('scope').textContent=frame?[frame.mode,frame.use_case||'open cue',Object.keys(frame.heads).join(' + ')].join(' / '):'';
   $('steps').replaceChildren();$('notice').textContent='';
   if(historyMode){
     data.handoff.epochs.forEach((f,i)=>{
@@ -120,12 +257,23 @@ function load(){
       'Agent B counted one event above 350 ms. The project is blocked.','The reviewer accepted a lesson supported by both findings.',change];
     $('notice').textContent=frame.heads.harbor.slice(0,9)+'  /  '+notes[epoch];
   }
-  if(frame.mode==='learned') $('notice').textContent='The graph shows propagation. The ranked list includes the neural adjustment.';
-  selected=historyMode&&epoch>=3?'harbor/cue-latency-decision':frame.working_memory[0].node;
+  if(frame?.mode==='learned') $('notice').textContent='The graph shows propagation. The ranked list includes the neural adjustment.';
+  selected=historyMode&&epoch>=3?'harbor/cue-latency-decision':frame?.working_memory[0]?.node;
+  const ready=Boolean(frame?.trace?.rounds?.length&&selected);
+  $('play').disabled=slider.disabled=!ready;
+  $('network').hidden=!ready;
+  if(!ready){
+    $('question').textContent=frame?.task||'Connectome';
+    $('notice').textContent=frame?.assessment?.flags.includes('trace_too_large')
+      ? 'Replay is limited to 256 eligible nodes. Try a project filter.' : 'Run python -m brain observe with a matching task to generate an activation trace.';
+    for(const id of ['ranking','details','count','phase'])$(id).textContent='';
+    return;
+  }
   draw();
 }
 function choose(id){selected=id;draw()}
 function draw(){
+  if(!frame?.trace?.rounds?.length||!selected)return;
   const t=frame.trace, phase=Number(slider.value);
   const masses=[t.seed,...t.rounds,t.stationary], mass=masses[phase];
   const previous=masses[phase===7?7:Math.max(0,phase-1)];
@@ -190,7 +338,16 @@ function draw(){
   }
   const k=byId.get(selected),n=t.nodes[k],d=$('details');d.replaceChildren();
   element('div',n.kind+' · r'+n.revision,d,'tag');element('h3',n.title,d);
-  if(active)element('p',active.record.body,d);
+  const full=vaultRecords.get(n.id.split('/')[1]);
+  if(full||active)element('p',(full||active.record).body,d,'record-body');
+  if(full){
+    const b=element('button','Open record in vault',d);
+    b.onclick=()=>{
+      $('vault-query').value=$('vault-region').value=$('vault-kind').value=$('vault-state').value='';
+      chosen=full.ref.id;
+      $('browse-mode').click();
+    };
+  }
   const dl=element('dl','',d);
   function field(key,value){element('dt',key,dl);element('dd',value,dl)}
   field('Source',n.provenance.actor+' / '+n.provenance.source);
@@ -239,5 +396,5 @@ $('play').onclick=()=>{
   timer=setInterval(()=>{slider.stepUp();draw();if(slider.value==='7')pause()},730);
 };
 compact.addEventListener('change',draw);
-load();if(!data.checkout)metrics();
+if(!data.checkout){load();metrics()}
 </script></body></html>

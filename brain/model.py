@@ -35,7 +35,7 @@ Kind = Literal[
     "lesson",
 ]
 Basis = Literal["owner-confirmed", "agent-reported", "hypothesis"]
-Lifecycle = Literal["active", "evidence", "proposed", "approved", "rejected"]
+Lifecycle = Literal["active", "evidence", "proposed", "approved", "rejected", "archived"]
 EvidenceKind = Literal["observation", "finding", "handoff"]
 Action = Literal["read", "contribute", "advance", "review"]
 
