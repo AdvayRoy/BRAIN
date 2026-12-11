@@ -1,4 +1,6 @@
-# BRAIN agent protocol
+# Crossgrain agent protocol
+
+See [the portable skill](brain/skills/crossgrain/SKILL.md) for onboarding or external project work.
 
 Use this repository as a shared context layer. Work with a separately authorized checkout and use accepted main. Read README.md, brain.json if present and knowledge/README.md. See [the operator guide](docs/using-brain.md).
 

@@ -2,8 +2,10 @@
 
 import json
 import os
+import re
 import subprocess
 import tempfile
+from argparse import Namespace
 from pathlib import Path
 
 from pydantic import TypeAdapter, ValidationError
@@ -108,6 +110,13 @@ def check_revisions(root, notes, base):
     """Check a proposed working tree against the last accepted ref, including concurrent edits."""
     commit = git(root, "rev-parse", "--verify", "--end-of-options", base + "^{commit}")
     git(root, "merge-base", "--is-ancestor", commit, "HEAD")
+    if "brain.json" in git(root, "ls-tree", "--name-only", commit, "--", "brain.json").splitlines():
+        from .instance import Instance
+
+        old_config = Instance.model_validate_json(git(root, "show", commit + ":brain.json"))
+        config = read_config(root)
+        if not config or (old_config.instance_id, old_config.policy) != (config.instance_id, config.policy):
+            raise ValueError("Preserve the vault identity and audience policy.")
     established = set()
     for name in git(root, "ls-tree", "--name-only", commit + ":knowledge").splitlines():
         if name == "README.md":
@@ -186,22 +195,126 @@ def create_note(folder, notes, note):
     return {"created": "knowledge/" + target.name, "basis": note.basis}
 
 
-def observe(root, result, args, notes, config, head):
-    from .cognition import REGION
-    from .observatory import render
+def snapshot(root):
+    if git(root, "status", "--porcelain", "--", "knowledge", "brain.json"):
+        return "working-tree"
+    return git(root, "rev-parse", "HEAD")
 
-    folder = root / ".brain"
-    if folder.is_symlink():
-        raise ValueError("Expected a local .brain directory.")
-    folder.mkdir(mode=0o700, exist_ok=True)
+
+def query(notes, args, head):
+    project = Ref(scope=SCOPE, id=args.project) if args.project else None
+    if project and (
+        project.id not in notes
+        or notes[project.id].kind != "project"
+        or notes[project.id].lifecycle != "active"
+    ):
+        raise ValueError("Unknown or archived project.")
+    result = None
+    if args.task:
+        request = Recall(
+            task=args.task,
+            scopes=[SCOPE],
+            use_case=args.use_case,
+            project=project,
+            limit=args.limit,
+            palette=getattr(args, "palette", []),
+            trace=args.command == "observe" or getattr(args, "trace", False),
+        )
+        result = recall_context({SCOPE: notes}, request, {SCOPE: head})
+    elif args.command != "observe":
+        raise ValueError("Provide a task for this command.")
+    return result
+
+
+def brief(notes, args, result, config):
+    project = notes.get(args.project)
+    # Fill continuity gaps without perturbing the model's ranked retrieval or crossing projects.
+    extras = []
+    if project:
+        winners = {x["node"].split("/")[-1] for x in result["working_memory"]}
+        candidates = sorted(
+            (
+                r
+                for r in notes.values()
+                if r.project_id == args.project
+                and r.lifecycle != "archived"
+                and (not r.applies_to or args.use_case in r.applies_to)
+            ),
+            key=lambda r: r.provenance.recorded_at,
+            reverse=True,
+        )
+        from .cognition import FOCUS, REGION
+
+        focus = FOCUS.get(args.use_case)
+        for kind in ("handoff", "task", "decision"):
+            if focus and REGION[kind] not in focus and args.use_case != "engineering-handoff":
+                continue
+            item = next((r for r in candidates if r.kind == kind and r.task_status != "done"), None)
+            if item and item.ref.id not in winners:
+                extras.append(item)
+    return vault.agent_context(args, result, config, project, extras)
+
+
+def infer_scope(args, notes):
+    # Only an unambiguous whole ID in the task is eligible. Never infer authority.
+    text = " " + " ".join(re.findall("[a-z0-9]+", args.task.lower())) + " "
+
+    def match(ids):
+        hits = {v for v in ids if " " + v.replace("-", " ") + " " in text}
+        return next(iter(hits)) if len(hits) == 1 else None
+
+    live = [n for n in notes.values() if n.lifecycle != "archived"]
+    project = args.project or match(n.ref.id for n in live if n.kind == "project")
+    case = args.use_case or match(
+        v for n in live if not n.project_id or n.project_id == project for v in n.applies_to
+    )
+    return Namespace(**(vars(args) | {"project": project, "use_case": case}))
+
+
+TOUR = (
+    ("Dock sign for visitors", "exhibit-poster"),
+    ("Technical results table", "technical-report"),
+    ("Pier nine review handoff", "engineering-handoff"),
+)
+
+
+def report_for(root, args, notes, config):
+    from .cognition import REGION
+
+    head = snapshot(root)
     records = [
         r.model_dump(mode="json", exclude_none=True) | {"region": REGION.get(r.kind, "review")}
         for r in notes.values()
     ]
-    tasks = [{"title": args.task, "task": args.task, "use_case": args.use_case, **result}] if result else []
+    tasks = []
+    requests = [args] if args.task else []
+    if args.tour:
+        if config and config.policy != "synthetic":
+            raise ValueError("The tour is only for the fictional Builder example.")
+        requests.extend(
+            Namespace(
+                **(vars(args) | {"task": task, "project": "harborlight", "use_case": case, "palette": []})
+            )
+            for task, case in TOUR
+        )
+    for req in requests:
+        req = infer_scope(req, notes)
+        result = query(notes, req, head)
+        tasks.append(
+            {
+                "title": req.task,
+                "task": req.task,
+                "use_case": req.use_case,
+                "project": req.project,
+                "brief": brief(notes, req, result, config),
+                **result,
+            }
+        )
     history = git(root, "log", "-20", "--format=%h%x09%as%x09%s", "--", "knowledge").splitlines()
     report = {
         "checkout": True,
+        "profiles": PROFILES,
+        "domains": DOMAINS,
         "tasks": tasks,
         "records": records,
         "head": head,
@@ -209,6 +322,18 @@ def observe(root, result, args, notes, config, head):
         "instance": config.model_dump(mode="json") if config else None,
         "conflicts": conflict_groups(list(notes.values())),
     }
+    return report
+
+
+def observe(root, args, notes, config):
+    from .observatory import render
+
+    folder = root / ".brain"
+    if folder.is_symlink():
+        raise ValueError("Expected a local .brain directory.")
+    folder.mkdir(mode=0o700, exist_ok=True)
+    report = report_for(root, args, notes, config)
+    result = report["tasks"][0] if report["tasks"] else {}
     with tempfile.TemporaryDirectory(dir=folder) as temp:
         page = Path(temp) / "observatory.html"
         render(report, page)
@@ -216,13 +341,21 @@ def observe(root, result, args, notes, config, head):
         page.replace(folder / "observatory.html")
     return {
         "page": ".brain/observatory.html",
-        "records": len(records),
+        "records": len(notes),
         "nodes": len((result or {}).get("trace", {}).get("nodes", [])),
         "flags": (result or {}).get("assessment", {}).get("flags", []),
     }
 
 
 def run(root, args):
+    if args.command in {"start", "configure", "teach"}:
+        from .guide import setup, teach
+
+        return teach(root) if args.command == "teach" else setup(root, getattr(args, "directory", None))
+    if args.command == "desk":
+        from .desk import open_desk
+
+        return open_desk(root, args)
     if args.command == "profiles":
         return {"editions": PROFILES, "domains": DOMAINS}
     if args.command == "init":
@@ -259,36 +392,16 @@ def run(root, args):
         if args.command == "show":
             return note.model_dump(mode="json")
         changed = vault.update(args, note)
+        validate_links(changed, notes)
         vault.check_record(changed, notes)
         return vault.save_update(root / path, changed, note)
-    project = Ref(scope=SCOPE, id=args.project) if args.project else None
-    if project and (
-        project.id not in notes
-        or notes[project.id].kind != "project"
-        or notes[project.id].lifecycle != "active"
-    ):
-        raise ValueError("Unknown or archived project.")
-    head = git(root, "rev-parse", "HEAD")
-    if git(root, "status", "--porcelain", "--", "knowledge", "brain.json"):
-        head = "working-tree"
-    result = None
-    if args.task:
-        request = Recall(
-            task=args.task,
-            scopes=[SCOPE],
-            use_case=args.use_case,
-            project=project,
-            limit=args.limit,
-            palette=getattr(args, "palette", []),
-            trace=args.command == "observe" or getattr(args, "trace", False),
-        )
-        result = recall_context({SCOPE: notes}, request, {SCOPE: head})
-    elif args.command != "observe":
-        raise ValueError("Provide a task for this command.")
     if args.command == "observe":
-        return observe(root, result, args, notes, config, head)
+        return observe(root, args, notes, config)
     if args.command == "context":
-        return vault.agent_context(args, result, config, notes.get(project.id) if project else None)
+        args = infer_scope(args, notes)
+    result = query(notes, args, snapshot(root))
+    if args.command == "context":
+        return brief(notes, args, result, config)
     return result
 
 

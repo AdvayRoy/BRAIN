@@ -23,12 +23,20 @@ def parser():
     kinds = tuple(kind for kind in get_args(Kind) if kind not in {"feedback", "proposal"})
 
     commands.add_parser("profiles", help="list edition defaults and available domains")
+    commands.add_parser("start", help="guided setup of a new vault").add_argument("directory")
+    commands.add_parser("configure", help="review or change edition, areas and agent guidance")
+    commands.add_parser("teach", help="capture a scoped choice, comparison or reference")
+    desk = commands.add_parser("desk", help="temporary loopback Observatory with live retrieval")
+    desk.add_argument("--draft", action="store_true", help="allow local record drafts on a draft/ branch")
+    desk.add_argument("--tour", action="store_true", help="include Harborlight replays")
+    desk.add_argument("--no-open", action="store_true")
     setup = commands.add_parser("init", help="initialize an independent local brain")
     setup.add_argument("directory")
     setup.add_argument("--name", required=True)
     setup.add_argument("--edition", choices=PROFILES, default="builder")
     setup.add_argument("--owner")
     setup.add_argument("--purpose")
+    setup.add_argument("--guidance", help="shared operating guidance, never permissions")
     setup.add_argument("--domain", choices=DOMAINS, action="append", default=[])
     setup.add_argument("--repository", help="future private GitHub destination, OWNER/NAME")
     setup.add_argument("--example", action="store_true", help="include fictional sample knowledge")
@@ -75,6 +83,8 @@ def parser():
     attribution(update)
     update.add_argument("--revision", type=int, required=True)
     update.add_argument("--body")
+    update.add_argument("--title")
+    update.add_argument("--rel", action="append", default=[], help="add TYPE:ID[:WEIGHT[:CONTEXTS]]")
     update.add_argument("--confirm-owner", action="store_true")
     lifecycle = update.add_mutually_exclusive_group()
     lifecycle.add_argument("--archive", metavar="REASON")
@@ -97,6 +107,7 @@ def parser():
         query = commands.add_parser(name, help=help_text)
         if name == "observe":
             query.add_argument("task", nargs="?")
+            query.add_argument("--tour", action="store_true", help="include three Harborlight replays")
         else:
             query.add_argument("task")
         query.add_argument("--project")
@@ -150,6 +161,10 @@ def main() -> int:
     args = parser().parse_args()
     if args.command in {
         "init",
+        "start",
+        "configure",
+        "teach",
+        "desk",
         "profiles",
         "recall",
         "observe",
@@ -234,5 +249,7 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
+    except (KeyboardInterrupt, EOFError):
+        raise SystemExit("Stopped.") from None
     except FileExistsError as error:
         raise SystemExit(f"Target already exists: {error.filename or error}") from None

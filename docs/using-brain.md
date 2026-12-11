@@ -1,10 +1,10 @@
-# Use BRAIN
+# Use Crossgrain
 
-BRAIN is a GitHub-native knowledge vault and task context layer. A brain is an independent Git repository. Markdown and typed links are canonical. The CLI builds its search and graph in memory. The Observatory writes a disposable read-only HTML file. An independently authorized agent can use a fresh clone, work offline and synchronize later.
+Crossgrain is a GitHub-native knowledge vault and task context layer. A brain is an independent Git repository. Markdown and typed links are canonical. The CLI builds its search and graph in memory. The Observatory exports a read-only file or opens a temporary [local desk](quickstart.md). An independently authorized agent can use a fresh clone, work offline and synchronize later.
 
 ## Start a brain
 
-From a trusted BRAIN release, install the core dependencies once. These examples use Git and CPython 3.13 in a POSIX shell.
+From a trusted Crossgrain release, install the core dependencies once. These examples use Git and CPython 3.13 in a POSIX shell.
 
 ```sh
 python3.13 -m venv .venv
@@ -26,15 +26,15 @@ Begin with an empty repo and one useful item. `--owner` and `--purpose` are opti
 | Research | A research question and a reproducible method with source and limitations. |
 | Custom | A named project and one domain. Add others as needed. |
 
-Ask an authorized agent “Help me initialize my BRAIN.” It should confirm the edition and display name, explain audience and privacy, and offer to skip all other fields. Ask for one explicit preference, project or goal only if useful. Show the proposed values and source before recording anything personal. Initialize locally, run `check`, and try `context` using the first topic. Remote creation, account connection and importing personal data require their own authorization.
+Ask an authorized agent “Help me initialize my Crossgrain.” It should confirm the edition and display name, explain audience and privacy, and offer to skip all other fields. Ask for one explicit preference, project or goal only if useful. Show the proposed values and source before recording anything personal. Initialize locally, run `check`, and try `context` using the first topic. Remote creation, account connection and importing personal data require their own authorization.
 
 This checkout may have no remote. When authorized and ready to use GitHub, set the approved `OWNER/NAME` as `repository` in `brain.json`, link only the intended private `origin`, and run `python -m brain preflight` using an already authorized GitHub CLI. For older checkouts without config, pass `--repository OWNER/NAME`. Verify access scope, installed apps and protected main in GitHub. Preflight checks destination, visibility and the CLI credential's permissions. Git may use different credentials. A private repo's files and reachable history are readable by anyone with clone access. Avoid secrets and restricted assets. Keep the HTML snapshot private. Use separate repos for separate audiences.
 
 ## Give an agent a task
 
-> Initialize from my authorized BRAIN repository at [private repository URL] for [task]. Read AGENTS.md at accepted main. Use a separate clone or pin that SHA with your GitHub tools. Return bounded context with record IDs, applicable practices, project state, uncertainty and authorized next actions. Use it in your task environment. Keep BRAIN materials in authorized locations. Propose a contribution only if I authorize writing.
+> Initialize from my authorized Crossgrain repository at [private repository URL] for [task]. Read AGENTS.md at accepted main. Use a separate clone or pin that SHA with your GitHub tools. Return bounded context with record IDs, applicable practices, project state, uncertainty and authorized next actions. Use it in your task environment. Keep Crossgrain materials in authorized locations. Propose a contribution only if I authorize writing.
 
-Shell agents run `python -m brain context "task" --project PROJECT --use-case CONTEXT` from the BRAIN checkout. The command is read-only and includes sources and conflicts. Omit the project filter for reusable practices. `--limit 3` narrows the result. A use case is a hyphenated ID used consistently in records, links and tasks. Review the actual files for consequential decisions. A stored suggestion grants no permission. For JSON and diagnostic paths use `recall --trace`. For direct lookup use `search "words"`, `show ID` or `history ID`.
+Shell agents run `python -m brain context "task" --project PROJECT --use-case CONTEXT` from the Crossgrain checkout. The command is read-only and includes sources and conflicts. Omit the project filter for reusable practices. `--limit 3` narrows the result. A use case is a hyphenated ID used consistently in records, links and tasks. Review the actual files for consequential decisions. A stored suggestion grants no permission. For JSON and diagnostic paths use `recall --trace`. For direct lookup use `search "words"`, `show ID` or `history ID`.
 
 With GitHub tools only, verify the destination and pin the accepted main SHA. Read AGENTS.md, brain.json when present and knowledge/README.md. Find relevant Markdown by project, title, type and applicability, follow available links and cite filenames plus SHA. Label this manual retrieval. If authorized to write, create a branch from that SHA, model a new file on the same record kind and use the same frontmatter contract. Verify the full diff and open a private PR. State that CLI validation is pending if you could not run it. With read-only access, send your suggested change privately to the operator.
 

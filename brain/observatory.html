@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>BRAIN Observatory · Harborlight</title>
+<title>Crossgrain Observatory · Harborlight</title>
 <style>
 *{box-sizing:border-box} :root{color-scheme:dark;--bg:#101519;--well:#141b20;--hair:#303b42;--quiet:#a0afb9;--mint:#86f1d3;--mono:ui-monospace,Menlo,monospace}
 body{margin:0;background:var(--bg);color:#edf2f2;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -69,7 +69,7 @@ nav{gap:12px;margin:15px 0}.mode,nav select{width:100%}.mode button{flex:1}aside
 @media(max-width:650px){.vault-grid{grid-template-columns:1fr}#vault-list{max-height:32vh}#vault-detail{padding:15px}.vault-tools>*{width:100%}}
 </style></head>
 <body><main>
-<header><div class="brand"><strong>BRAIN</strong> Observatory</div><span class="tag" id="instance-label">Harborlight · Synthetic</span></header>
+<header><div class="brand"><strong>Crossgrain</strong> Observatory</div><span class="tag" id="instance-label">Harborlight · Synthetic</span></header>
 <nav id="vault-nav" hidden aria-label="Observatory views"><div class="mode">
 <button id="browse-mode" aria-pressed="true">Knowledge</button>
 <button id="graph-mode" aria-pressed="false">Connectome</button>
@@ -202,7 +202,7 @@ function renderVault(id=chosen){
 }
 if(data.checkout){
   const config=data.instance;
-  document.title='BRAIN Observatory · '+(config?.name||'Repository');
+  document.title='Crossgrain Observatory · '+(config?.name||'Repository');
   $('instance-label').textContent=config?.name||'Repository snapshot';
   $('vault-edition').textContent=config ? [config.edition,...config.domains].join(' / ') : 'Workspace snapshot';
   $('vault-nav').hidden=false;

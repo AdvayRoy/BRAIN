@@ -41,7 +41,7 @@ def git_environment(extra=None):
 def encode(record: Record, previous: str | None) -> str:
     header = {
         "name": record.ref.id,
-        "description": f"BRAIN {record.kind} record",
+        "description": f"Crossgrain {record.kind} record",
         "metadata": {
             "scope": record.ref.scope,
             "status": STATUS[record.lifecycle],

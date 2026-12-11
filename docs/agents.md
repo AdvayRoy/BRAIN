@@ -1,6 +1,6 @@
 # Agent protocol
 
-Use the [root setup](../README.md) once per clone. The accepted branch is `main`. Work on a new branch from its current tip. Run these commands inside the BRAIN checkout with its virtual environment active.
+Use the [root setup](../README.md) once per clone. The accepted branch is `main`. Work on a new branch from its current tip. Run these commands inside the Crossgrain checkout with its virtual environment active.
 
 ## Read
 
@@ -44,7 +44,7 @@ For a decision, style, goal, workflow or project change, submit a focused pull r
 ```markdown
 ---
 name: pier-review-sample
-description: BRAIN finding record
+description: Crossgrain finding record
 metadata:
   scope: workshop
   status: active

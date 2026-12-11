@@ -66,7 +66,7 @@ bearer_token_env_var = "LOCAL_BRAIN_AGENT_TOKEN"
 enabled_tools = ["brain_search", "brain_get", "brain_context", "brain_history"]
 ```
 
-Client tool filters guide the session. BRAIN's scope and capability checks enforce the access boundary. [Codex MCP settings](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+Client tool filters guide the session. Crossgrain's scope and capability checks enforce the access boundary. [Codex MCP settings](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 
 ## Cognitive operations
 

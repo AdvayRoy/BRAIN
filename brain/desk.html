@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src __CONNECT__; font-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Crossgrain · Observatory</title>
+<style>__CSS__</style>
+</head>
+<body>
+<header>
+  <div class="word">__MARK__Crossgrain</div>
+  <nav aria-label="Workspace">
+    <button data-tab="map">Connectome</button><button data-tab="vault">Vault</button><button data-tab="identities">Identities</button><button data-tab="history">Activity</button><button data-tab="setup">Setup</button>
+  </nav>
+  <button id="create" class="light">＋ New record</button>
+</header>
+<div id="layout">
+  <aside id="rail">
+    <div class="book"><small id="edition"></small><h2 id="name"></h2></div>
+    <input type="search" id="search" placeholder="Find a record…" aria-label="Find a record" autocomplete="off">
+    <div id="filters">
+      <small>Regions</small><div id="regions"></div>
+      <div class="stack"><select id="kind" aria-label="Record type"></select><select id="life" aria-label="Lifecycle"><option value="">All states</option><option>active</option><option>evidence</option><option>archived</option></select></div>
+    </div>
+    <div id="origin"></div>
+  </aside>
+  <main>
+    <section id="map">
+      <div class="mapheader">
+        <div class="row"><small id="mode"></small><span class="grow"></span><button id="recall">New task ↗</button></div>
+        <div class="row"><select id="stimulus" aria-label="Saved task"></select></div>
+        <div class="row" id="stats"></div>
+      </div>
+      <div id="stage">
+        <svg id="network" viewBox="0 0 760 620" role="group" aria-label="Knowledge by region"></svg>
+        <div id="tooltip" hidden></div>
+        <div id="zoom"><button aria-label="Zoom in">＋</button><button aria-label="Zoom out">−</button><button aria-label="Fit graph">↺</button></div>
+        <div id="empty" hidden></div>
+      </div>
+      <footer id="timeline"><button id="play">▶ Replay</button><input type="range" min="0" max="7" value="7" id="round" aria-label="Propagation round"><span id="phase"></span></footer>
+    </section>
+    <section id="vault" class="scroll" hidden></section>
+    <section id="identities" class="scroll" hidden></section>
+    <section id="history" class="scroll" hidden></section>
+    <section id="setup" class="scroll" hidden></section>
+  </main>
+  <aside id="inspector"><div id="rank"></div><article id="detail"></article></aside>
+</div>
+<dialog id="modal"><div class="row"><small id="modalTitle"></small><button id="close" aria-label="Close">×</button></div><div id="form"></div><p id="error" role="alert"></p></dialog>
+<div id="toast" role="status" hidden></div>
+<script id="report" type="application/json">__EXPERIMENT_DATA__</script>
+<script>__JS__</script>
+</body></html>

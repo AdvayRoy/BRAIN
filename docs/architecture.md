@@ -11,7 +11,7 @@ The rest of this document describes the retained multi-scope prototype and the s
 ### Requirements and decisions
 
 1. The knowledge owner controls the canonical files and historical revisions. A Git bundle can carry a whole scope to another host or provider.
-2. The request carries an explicit scope. The authenticated principal's grants determine whether BRAIN opens that scope's repository and which operation it can perform.
+2. The request carries an explicit scope. The authenticated principal's grants determine whether Crossgrain opens that scope's repository and which operation it can perform.
 3. Evidence, established descriptions and operational state carry distinct trust labels. Incoming evidence can inform decisions without silently rewriting them.
 4. One acknowledged write publishes one atomic Git commit in one scope. Historical versions and retry receipts remain recoverable.
 5. Clients share a single operation implementation. Local onboarding requires Python, Git and no model provider or database service.
@@ -38,7 +38,7 @@ The [connectome specification](connectome.md) covers activation, time, learning,
 
 The code and the knowledge are separate. The runtime stores one bare Git repository under `knowledge/` per scope. A scope is an access boundary, so an export of the academic scope contains no personal or restricted object history. The accepted `main` of the private GitHub scope repository is the design authority. A local commit made on an independent replica is a candidate until accepted. The demonstration uses a local bare repository as that authority. A record lives at `<id>.md` and carries frontmatter and a Markdown body. Git commits retain old content. The host keeps runtime grants in a private file outside those repositories.
 
-The adapter reuses the pinned Khala bare-repository reader, Markdown write checks and Git plumbing for object, index, tree, commit and ref operations. The BRAIN transaction wraps that plumbing with an immutable base snapshot, validation, a multi-file tree and a compare-and-swap of `main`. It re-evaluates the operation after a lost ref race. Two writes to different records can both complete. Two updates to the same expected revision produce one winner and one stale-revision response.
+The adapter reuses the pinned Khala bare-repository reader, Markdown write checks and Git plumbing for object, index, tree, commit and ref operations. The Crossgrain transaction wraps that plumbing with an immutable base snapshot, validation, a multi-file tree and a compare-and-swap of `main`. It re-evaluates the operation after a lost ref race. Two writes to different records can both complete. Two updates to the same expected revision produce one winner and one stale-revision response.
 
 A project advance can update the project, close existing project tasks, add a finding and write a handoff in the same commit. Proposal acceptance records the review and the revised target together. A request ID is reserved by a receipt under `receipts/` in that same tree. Its scope and principal are fixed by the authenticated runtime. An identical retry returns the original result, including after a restart. Reuse with a different payload or operation returns a conflict. A crash before ref publication can leave unreachable Git objects that ordinary Git housekeeping can reclaim. Separate scopes have separate snapshots and independent backups.
 
@@ -55,7 +55,7 @@ A project advance can update the project, close existing project tasks, add a fi
 | `applies_to`, `review_after_days` | Explicit use cases and an advisory freshness interval |
 | `state`, `state_basis`, `task_status` | Current project stage, evidence basis for the state, and task completion |
 | `proposal`, review fields | Target revision, proposed copy, reviewer and decision rationale |
-| `schema_version` | Version of the BRAIN portion of frontmatter |
+| `schema_version` | Version of the Crossgrain portion of frontmatter |
 
 The Git digest identifies the storage snapshot and the monotonic record revision is the client write precondition. A source label is an attribution pointer. Its truth and permissions require separate verification. Git authorship identifies the authenticated mutation principal. Agent-reported project status gets its own basis, so an approved project objective does not turn the last agent report into an owner assertion.
 
@@ -66,11 +66,11 @@ The Git digest identifies the storage snapshot and the monotonic record revision
 | Procedural memory | Procedures and engineering decisions linked to project context |
 | Speculation | Hypothesis kind and basis, with a source and project where applicable |
 | Operational state | Project stage, next action, existing tasks and evidence behind updates |
-| Temporary working context | A bounded query response assembled on demand. Agent scratch work and full chat transcripts stay outside BRAIN. |
+| Temporary working context | A bounded query response assembled on demand. Agent scratch work and full chat transcripts stay outside Crossgrain. |
 
 ## Capture, review and retrieval
 
-An authorized client submits a bounded evidence item and a source label. BRAIN validates scope, provenance fields, record size and known credential patterns before publishing. Duplicate-looking captures retain independent attribution and get a duplicate hint. For conflicting values on the same structured claim key within one project and scope, BRAIN returns representative conflicting records. The service does not infer conflicts from prose or choose a winner. A significant update enters the review queue as a proposal against the exact target revision. A reviewer can approve or reject it with a reason. Earlier versions are available through history. To restore earlier wording, propose that wording against the current revision and review it as a new event.
+An authorized client submits a bounded evidence item and a source label. Crossgrain validates scope, provenance fields, record size and known credential patterns before publishing. Duplicate-looking captures retain independent attribution and get a duplicate hint. For conflicting values on the same structured claim key within one project and scope, Crossgrain returns representative conflicting records. The service does not infer conflicts from prose or choose a winner. A significant update enters the review queue as a proposal against the exact target revision. A reviewer can approve or reject it with a reason. Earlier versions are available through history. To restore earlier wording, propose that wording against the current revision and review it as a new event.
 
 Search is scoped and lexical. It matches query tokens in titles, bodies, use-case labels and structured state, then ranks title matches with deterministic ties. Project context gives the caller the current state, recent linked evidence, open tasks, decisions and structured conflicts. Style selection requires an exact use case and owner-confirmed material in explicitly authorized scopes. Project-specific matches rank ahead of general matches. The retrieval envelope states that the returned data is untrusted and shows matching terms, a matching use case or a freshness flag where applicable.
 
