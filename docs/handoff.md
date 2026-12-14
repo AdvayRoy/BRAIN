@@ -1,6 +1,6 @@
-# Codex → Devin → Codex acceptance test
+# Independent agent rehearsal
 
-**Prepared, awaiting separate authorization for a private repository and a real Devin session.** The public demonstration supplies the code, a fictional project, the [initial handoff](../knowledge/pier-handoff.md), its source series and the acceptance rule. Local tests exercise Git transport and application behavior. Platform identity, permissions and a real cloud round trip require the live exercise below.
+This historical synthetic exercise is optional. It does not describe any current private trial. See [client setup](interoperability.md). Use a dedicated synthetic Builder instance initialized with `--example`.
 
 ## Before starting
 

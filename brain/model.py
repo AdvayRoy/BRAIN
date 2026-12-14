@@ -119,6 +119,7 @@ class Record(StrictModel):
     claim: Claim | None = None
     links: Annotated[list[Link], Field(max_length=12)] = Field(default_factory=list)
     applies_to: Annotated[list[Slug], Field(max_length=12)] = Field(default_factory=list)
+    attributes: Annotated[dict[Slug, Short], Field(max_length=16)] | None = None
     palette: Palette = Field(default_factory=list)
     review_after_days: Annotated[int, Field(ge=1, le=3650)] | None = None
     proposal: ProposedChange | None = None

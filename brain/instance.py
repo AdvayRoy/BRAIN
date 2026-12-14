@@ -1,5 +1,6 @@
 """Local initialization and configuration. A profile supplies defaults, never permissions."""
 
+import hashlib
 import re
 import shutil
 import subprocess
@@ -14,7 +15,7 @@ from ._vendor.khala.rules import SECRET
 from .model import Short, Slug, StrictModel
 from .repository import CREDENTIAL, git_environment
 
-EDITION = Literal["personal", "builder", "enterprise", "research", "custom"]
+EDITION = Literal["personal", "commercial", "builder", "enterprise", "research", "custom"]
 DOMAINS = {
     "identity": "Identity, principles and confirmed preferences",
     "visual": "Visual identities, references and taste",
@@ -27,15 +28,62 @@ DOMAINS = {
     "operations": "Procedures and operating standards",
 }
 PROFILES = {
-    "personal": ("identity", "writing", "experience", "strategy"),
+    "personal": ("identity", "visual", "writing", "experience", "strategy", "projects"),
     "builder": ("engineering", "visual", "writing", "projects", "research", "operations", "strategy"),
-    "enterprise": ("identity", "visual", "writing", "projects", "strategy", "operations", "engineering"),
+    "commercial": (
+        "identity",
+        "visual",
+        "writing",
+        "projects",
+        "strategy",
+        "operations",
+        "engineering",
+        "research",
+    ),
     "research": ("research", "projects", "engineering", "writing", "operations"),
     "custom": (),
 }
+PRIMARY = {k: PROFILES[k] for k in ("personal", "commercial", "builder")}
+PRESETS = PROFILES | {"enterprise": PROFILES["commercial"][:-1]}
+SENSITIVE = re.compile(
+    r"(?i)\bbearer\s+[a-z\d._~+/-]{12,}|"
+    r"\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|password|passwd|x-amz-signature|signature)\b[\"']?\s*[:=]\s*[\"']?[^\s\"']{6,}|"
+    r"https?://[^\s/@]+@|[?&](?:token|sig|key|auth)=[^\s&]+"
+)
 LOCAL_PATH = re.compile(r"(?:/(?:Users|home|private/var|tmp)/|[A-Za-z]:[\\/]Users[\\/])", re.IGNORECASE)
 FILENAME = "brain.json"
-RUNTIME_FILES = {"requirements-core.txt", "requirements.txt", "AGENTS.md", ".gitignore", "LICENSE"}
+
+
+def runtime_files(source):
+    manifest = source / "distribution.sha256"
+    if manifest.is_symlink() or not manifest.is_file():
+        raise ValueError("Initialize from a verified Crossgrain distribution, outside an existing vault.")
+    for entry in manifest.read_text(encoding="utf-8").splitlines():
+        digest, name = entry.split("  ", 1)
+        path = source / name
+        if (
+            (
+                not name.startswith(("brain/", "docs/"))
+                and name
+                not in {
+                    ".gitattributes",
+                    "AGENTS.md",
+                    ".gitignore",
+                    "LICENSE",
+                    "requirements.txt",
+                    "requirements-core.txt",
+                    "requirements-graphify.txt",
+                }
+            )
+            or ".." in Path(name).parts
+            or path.resolve() != source.resolve() / name
+            or not path.is_file()
+        ):
+            raise ValueError("Invalid distribution path. Use a clean release.")
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError(f"Distribution changed at {name}. Use a clean release.")
+        yield name, data
 
 
 class Instance(StrictModel):
@@ -47,6 +95,8 @@ class Instance(StrictModel):
     purpose: Short | None = None
     guidance: Short | None = None
     domains: Annotated[list[Slug], Field(max_length=len(DOMAINS))]
+    agents: Annotated[list[Slug], Field(max_length=24)] = Field(default_factory=list)
+    contributions: Literal["suggest", "review", "read-only"] = "suggest"
     policy: Literal["private", "synthetic"] = "private"
     repository: Annotated[str, Field(pattern=r"^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$", max_length=140)] | None = (
         None
@@ -54,7 +104,7 @@ class Instance(StrictModel):
 
 
 def safe_text(text):
-    if any(pattern.search(text) for pattern in (CREDENTIAL, SECRET, LOCAL_PATH)):
+    if any(pattern.search(text) for pattern in (CREDENTIAL, SECRET, LOCAL_PATH, SENSITIVE)):
         raise ValueError("Remove possible credentials or local paths.")
 
 
@@ -62,6 +112,10 @@ def validate_config(config):
     safe_text(config.model_dump_json())
     if set(config.domains) - DOMAINS.keys() or len(set(config.domains)) != len(config.domains):
         raise ValueError("Choose distinct domains from `python -m brain profiles`.")
+    if config.repository and (
+        config.repository.casefold() == "advayroy/brain" or set(config.repository.split("/")) & {".", ".."}
+    ):
+        raise ValueError("Choose an independent private GitHub repository.")
     return config
 
 
@@ -84,9 +138,11 @@ def config_for(args):
             purpose=args.purpose,
             guidance=args.guidance,
             edition=args.edition,
-            domains=list(dict.fromkeys([*PROFILES[args.edition], *args.domain])),
+            domains=list(dict.fromkeys([*PRESETS[args.edition], *args.domain])),
             policy="synthetic" if args.example else "private",
             repository=args.repository,
+            agents=list(dict.fromkeys(args.agent)),
+            contributions=args.contributions,
         )
     )
 
@@ -137,25 +193,9 @@ def initialize(source, args, *, config=None, first=None):
         raise ValueError("Choose a directory outside existing Git worktrees.")
     dest.mkdir(mode=0o700)
     try:
-        for path in sorted((source / "brain").rglob("*")):
-            relative = path.relative_to(source)
-            if path.is_symlink() or not path.is_file() or "__pycache__" in relative.parts:
-                continue
-            if path.suffix in {".py", ".html", ".js", ".css", ".woff2", ".svg"} or path.name in {
-                "UPSTREAM.md",
-                "LICENSE",
-                "Inter-LICENSE.txt",
-                "SKILL.md",
-            }:
-                (dest / relative).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(path, dest / relative)
-        for name in sorted(RUNTIME_FILES):
-            path = source / name
-            if path.is_file() and not path.is_symlink():
-                shutil.copyfile(path, dest / name)
-        for name in ("using-brain.md", "quickstart.md"):
-            (dest / "docs").mkdir(exist_ok=True)
-            shutil.copyfile(source / "docs" / name, dest / "docs" / name)
+        for name, data in runtime_files(source):
+            (dest / name).parent.mkdir(parents=True, exist_ok=True)
+            (dest / name).write_bytes(data)
         (dest / "knowledge").mkdir()
         (dest / "knowledge" / "README.md").write_text(
             "# Knowledge\n\nSee [brain.json](../brain.json) for edition and domains and "

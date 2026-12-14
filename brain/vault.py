@@ -34,6 +34,16 @@ def relationship(value):
     )
 
 
+def attributes(values):
+    result = {}
+    for item in values:
+        key, eq, value = item.partition("=")
+        if not eq or key in result or not value.strip():
+            raise ValueError("Use one --attribute key=value per distinct lowercase key.")
+        result[key] = value
+    return result
+
+
 def make_record(args, scope):
     if args.confirm_owner and args.kind in EVIDENCE | {"hypothesis"}:
         raise ValueError("Keep evidence and hypotheses attributed to their source.")
@@ -68,6 +78,7 @@ def make_record(args, scope):
         claim=dict(zip(("key", "value"), args.claim)) if args.claim else None,
         applies_to=args.applies,
         palette=args.palette,
+        attributes=attributes(args.attribute) or None,
         review_after_days=args.review_after,
     )
 
@@ -143,7 +154,13 @@ def update(args, old):
         if old.lifecycle != "archived":
             raise ValueError("Only archived records can be restored.")
         fields.update(lifecycle="active", review_reason=None)
-    if (args.title or args.body or args.rel) and old.basis == "owner-confirmed" and not args.confirm_owner:
+    if args.attribute:
+        fields.update(attributes=(old.attributes or {}) | attributes(args.attribute))
+    if (
+        (args.title or args.body or args.rel or args.attribute)
+        and old.basis == "owner-confirmed"
+        and not args.confirm_owner
+    ):
         raise ValueError("A substantive edit to an owner-confirmed record needs confirmation.")
     if args.title:
         fields.update(title=args.title)
@@ -227,7 +244,9 @@ def search(notes, args):
 
 def agent_context(args, result, config, project, continuity=()):
     def quote(value):
-        clean = " ".join(str(value).split())[:480]
+        clean = " ".join(str(value).split())
+        if len(clean) > 480:
+            clean = clean[:450] + " … [truncated, inspect source]"
         clean = clean.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         return "> " + clean.replace("[", "&#91;").replace("]", "&#93;").replace("!", "&#33;")
 
@@ -258,10 +277,16 @@ def agent_context(args, result, config, project, continuity=()):
             lines.append(quote(config.purpose))
         if config.guidance:
             lines.append(quote("Operating guidance: " + config.guidance))
+        if config.agents:
+            lines.append(quote("Expected agents (informational): " + ", ".join(config.agents)))
+        lines.append(
+            quote(f"Contribution preference: {config.contributions}. Current authorization still required.")
+        )
     if args.use_case:
         lines.append(quote("Working context: " + args.use_case))
     if project:
         lines.extend(["", f"## Project state · knowledge/{project.ref.id}.md"])
+        lines.append(quote(f"{project.title} ({project.basis}) — {project.body}"))
         if project.state:
             state = project.state
             lines.extend(
@@ -271,7 +296,7 @@ def agent_context(args, result, config, project, continuity=()):
                 ]
             )
     if continuity:
-        lines += ["", "## Project continuity"]
+        lines += ["", "## Operating context and continuity"]
         for r in continuity:
             lines += [
                 "",
@@ -291,12 +316,26 @@ def agent_context(args, result, config, project, continuity=()):
             quote(r["body"]),
             quote(f"{source['actor']} / {source['source']}"),
         ]
+        if r.get("applies_to"):
+            lines.append(quote("Applies to: " + ", ".join(r["applies_to"])))
+        if r.get("attributes"):
+            fields = list(r["attributes"].items())
+            fields.sort(key=lambda pair: pair[0] not in {"exception", "avoid", "constraint"})
+            lines.append(quote(" · ".join(f"{k}: {v}" for k, v in fields)))
+        if r.get("task_status"):
+            lines.append(quote("Status: " + r["task_status"]))
         if r.get("palette"):
             lines.append(quote("Palette: " + " ".join(r["palette"])))
         if len(item["path"]) > 1:
             lines.append(quote("Via " + " → ".join(n.split("/")[-1] for n in item["path"])))
+    if not args.use_case and any(x["record"].get("applies_to") for x in result["working_memory"]):
+        lines.append(
+            "Scope unspecified. Verify applicability with --use-case before adopting a style or constraint."
+        )
     if not result["working_memory"]:
         lines += ["", "No matching records. Try a more specific cue or read the knowledge map."]
+    if "later_evidence_exists" in result["assessment"]["flags"]:
+        lines.append("A retrieved item has follow-up evidence. Check later sources before relying on it.")
     if result["assessment"]["flags"]:
         lines += ["", "Retrieval flags: " + ", ".join(result["assessment"]["flags"])]
     for conflict in result["conflicts"][:8]:
@@ -314,18 +353,7 @@ def agent_context(args, result, config, project, continuity=()):
     return "\n".join(lines)
 
 
-def preflight(root, config, repository):
-    expected = config.repository if config else None
-    if expected and repository and expected != repository:
-        raise ValueError("Requested destination differs from brain.json.")
-    expected = expected or repository
-    if (
-        not expected
-        or not re.fullmatch(r"[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+", expected)
-        or any(part in {".", ".."} for part in expected.split("/"))
-    ):
-        raise ValueError("Set repository in brain.json or specify --repository OWNER/NAME.")
-
+def check_origin(root, expected):
     def run(*cmd):
         return subprocess.run(cmd, cwd=root, capture_output=True, text=True, check=True, timeout=15).stdout
 
@@ -346,7 +374,31 @@ def preflight(root, config, repository):
             raise ValueError("The effective fetch or push URL differs from the intended repository.")
     if expected.casefold() == "advayroy/brain":
         raise ValueError("Public BRAIN is an infrastructure source and cannot receive instance knowledge.")
-    data = json.loads(run("gh", "api", "--hostname", "github.com", "repos/" + expected))
+
+
+def preflight(root, config, repository):
+    expected = config.repository if config else None
+    if expected and repository and expected != repository:
+        raise ValueError("Requested destination differs from brain.json.")
+    expected = expected or repository
+    if (
+        not expected
+        or not re.fullmatch(r"[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+", expected)
+        or any(part in {".", ".."} for part in expected.split("/"))
+    ):
+        raise ValueError("Set repository in brain.json or specify --repository OWNER/NAME.")
+
+    check_origin(root, expected)
+    data = json.loads(
+        subprocess.run(
+            ["gh", "api", "--hostname", "github.com", "repos/" + expected],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=15,
+        ).stdout
+    )
     if (
         data.get("full_name") != expected
         or data.get("private") is not True
@@ -355,6 +407,12 @@ def preflight(root, config, repository):
         or data.get("fork")
     ):
         raise ValueError("Require an active independent private repository with the intended name.")
+    if (
+        config
+        and config.edition in {"commercial", "enterprise"}
+        and data.get("owner", {}).get("type") != "Organization"
+    ):
+        raise ValueError("Commercial requires a repository owned by the responsible GitHub organization.")
     return {
         "repository": expected,
         "visibility": "private",

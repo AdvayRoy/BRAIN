@@ -1,0 +1,4 @@
+# Optional add-on for a trusted CPython 3.13 core environment.
+graphifyy==0.9.130
+tree-sitter==0.25.2
+tree-sitter-python==0.25.0

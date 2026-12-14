@@ -15,7 +15,7 @@ from . import vault
 from ._vendor.khala import rules
 from ._vendor.khala.store import StoreError
 from .auth import Actor
-from .instance import DOMAINS, PROFILES, initialize, read_config, safe_text
+from .instance import DOMAINS, PRIMARY, PROFILES, initialize, read_config, safe_text
 from .model import EvidenceInput, Link, Recall, Record, Ref, Slug
 from .repository import STATUS, decode, encode, git_environment
 from .service import conflict_groups, evidence_record, normalize, recall_context
@@ -55,6 +55,7 @@ def read_notes(root: Path) -> dict[str, Record]:
         try:
             rules.check_write(text, None, lambda scope: scope == SCOPE, lambda _: False)
             note = decode(path.name, text, SCOPE)
+            safe_text(note.model_dump_json())
             meta = rules.meta(text)
             if (meta["name"], meta["type"], meta["status"]) != (
                 note.ref.id,
@@ -195,7 +196,66 @@ def create_note(folder, notes, note):
     return {"created": "knowledge/" + target.name, "basis": note.basis}
 
 
+def verify_snapshot(root, expected):
+    """Verify the operator's pin locally. Only the caller can establish freshness and authorization."""
+    if not (root / ".git").exists():
+        raise ValueError("Use a full Git clone for agent initialization.")
+    remotes = git(root, "remote").splitlines()
+    if remotes and remotes != ["origin"]:
+        raise ValueError("Use an independent checkout with just the approved origin.")
+    config = read_config(root)
+    if config and config.repository and remotes:
+        vault.check_origin(root, config.repository)
+    ref = "refs/remotes/origin/main" if remotes else "refs/heads/main"
+    if (
+        git(root, "rev-parse", "HEAD") != expected
+        or git(root, "rev-parse", ref) != expected
+        or git(
+            root,
+            "status",
+            "--porcelain",
+            "--ignored",
+            "--untracked-files=all",
+            "--",
+            "knowledge",
+            "brain.json",
+        )
+        or git(root, "status", "--porcelain")
+    ):
+        raise ValueError(
+            "Use a clean clone of accepted main and supply its full SHA with --at. For drafts use context."
+        )
+    # Skip-worktree and assume-unchanged can hide edits from status.
+    paths = git(root, "ls-files", "-v", "--", "knowledge", "brain.json").splitlines()
+    if any(not line.startswith("H ") for line in paths):
+        raise ValueError("Use a full checkout without hidden index changes.")
+
+
+def writable(root):
+    if (root / "distribution.sha256").exists():
+        raise ValueError("The public distribution is for examples. Use start to create an independent brain.")
+    if not (root / ".git").exists():
+        return  # initial practice during bootstrap
+    for remote in git(root, "remote").splitlines():
+        for flags in ((), ("--push",)):
+            urls = subprocess.run(
+                ["git", "remote", "get-url", *flags, "--all", "--", remote],
+                cwd=root,
+                capture_output=True,
+                check=True,
+                text=True,
+                timeout=10,
+            ).stdout
+            if any(
+                re.search(r"github\.com(?::\d+)?[/:]+advayroy/brain(?:\.git)?/*$", url, re.IGNORECASE)
+                for url in urls.splitlines()
+            ):
+                raise ValueError("Remove the public distribution remote before drafting knowledge.")
+
+
 def snapshot(root):
+    if not (root / ".git").exists():
+        return "source-snapshot"
     if git(root, "status", "--porcelain", "--", "knowledge", "brain.json"):
         return "working-tree"
     return git(root, "rev-parse", "HEAD")
@@ -217,6 +277,7 @@ def query(notes, args, head):
             use_case=args.use_case,
             project=project,
             limit=args.limit,
+            mode=getattr(args, "mode", "associative"),
             palette=getattr(args, "palette", []),
             trace=args.command == "observe" or getattr(args, "trace", False),
         )
@@ -230,8 +291,23 @@ def brief(notes, args, result, config):
     project = notes.get(args.project)
     # Fill continuity gaps without perturbing the model's ranked retrieval or crossing projects.
     extras = []
+    winners = {x["node"].split("/")[-1] for x in result["working_memory"]}
+    if config and config.edition in {"commercial", "enterprise"}:
+        identity = next(
+            (
+                r
+                for r in notes.values()
+                if r.kind == "identity"
+                and not r.project_id
+                and not r.applies_to
+                and r.lifecycle == "active"
+                and r.basis == "owner-confirmed"
+            ),
+            None,
+        )
+        if identity and identity.ref.id not in winners:
+            extras.append(identity)
     if project:
-        winners = {x["node"].split("/")[-1] for x in result["working_memory"]}
         candidates = sorted(
             (
                 r
@@ -246,12 +322,20 @@ def brief(notes, args, result, config):
         from .cognition import FOCUS, REGION
 
         focus = FOCUS.get(args.use_case)
-        for kind in ("handoff", "task", "decision"):
+        for kind in ("handoff", "task", "decision", "procedure"):
             if focus and REGION[kind] not in focus and args.use_case != "engineering-handoff":
                 continue
             item = next((r for r in candidates if r.kind == kind and r.task_status != "done"), None)
             if item and item.ref.id not in winners:
                 extras.append(item)
+    if any(
+        link.target in winners
+        for note in notes.values()
+        if note.lifecycle == "evidence"
+        for link in note.links
+        if link.relation == "follows"
+    ):
+        result["assessment"]["flags"].append("later_evidence_exists")
     return vault.agent_context(args, result, config, project, extras)
 
 
@@ -289,7 +373,9 @@ def report_for(root, args, notes, config):
     tasks = []
     requests = [args] if args.task else []
     if args.tour:
-        if config and config.policy != "synthetic":
+        if "harborlight" not in notes or (
+            config and (config.policy != "synthetic" or config.edition != "builder")
+        ):
             raise ValueError("The tour is only for the fictional Builder example.")
         requests.extend(
             Namespace(
@@ -310,10 +396,15 @@ def report_for(root, args, notes, config):
                 **result,
             }
         )
-    history = git(root, "log", "-20", "--format=%h%x09%as%x09%s", "--", "knowledge").splitlines()
+    history = (
+        git(root, "log", "-20", "--format=%h%x09%as%x09%s", "--", "knowledge").splitlines()
+        if (root / ".git").exists()
+        else []
+    )
     report = {
         "checkout": True,
-        "profiles": PROFILES,
+        "profiles": PRIMARY
+        | ({config.edition: config.domains} if config and config.edition not in PRIMARY else {}),
         "domains": DOMAINS,
         "tasks": tasks,
         "records": records,
@@ -348,6 +439,12 @@ def observe(root, args, notes, config):
 
 
 def run(root, args):
+    if args.command in {"teach", "configure", "add", "feedback", "record", "update"} or (
+        args.command == "analyze" and args.draft
+    ):
+        writable(root)
+    if args.command == "agent":
+        verify_snapshot(root, args.at)
     if args.command in {"start", "configure", "teach"}:
         from .guide import setup, teach
 
@@ -357,13 +454,21 @@ def run(root, args):
 
         return open_desk(root, args)
     if args.command == "profiles":
-        return {"editions": PROFILES, "domains": DOMAINS}
+        return {
+            "editions": PRIMARY,
+            "configurations": {k: v for k, v in PROFILES.items() if k not in PRIMARY},
+            "domains": DOMAINS,
+        }
     if args.command == "init":
         return initialize(root, args)
     config = read_config(root)
     if args.command == "preflight":
         return vault.preflight(root, config, args.repository)
     notes = read_notes(root)
+    if args.command == "analyze":
+        from .acquire import analyze
+
+        return analyze(root, notes, args)
     if args.command == "check":
         if args.base:
             check_revisions(root, notes, args.base)
@@ -397,10 +502,12 @@ def run(root, args):
         return vault.save_update(root / path, changed, note)
     if args.command == "observe":
         return observe(root, args, notes, config)
-    if args.command == "context":
+    if args.command in {"agent", "context"}:
         args = infer_scope(args, notes)
     result = query(notes, args, snapshot(root))
-    if args.command == "context":
+    if args.command == "agent":
+        verify_snapshot(root, args.at)
+    if args.command in {"agent", "context"}:
         return brief(notes, args, result, config)
     return result
 
@@ -414,6 +521,10 @@ def main(args):
             "Invalid record or arguments. Check IDs, lengths and the knowledge format."
         ) from None
     except subprocess.SubprocessError:
+        if args.command == "preflight":
+            raise SystemExit(
+                "Could not verify destination. Check origin, gh auth status and repository access."
+            ) from None
         raise SystemExit("Git operation failed. Check the checkout, base ref and ancestry.") from None
     except FileExistsError:
         raise SystemExit(

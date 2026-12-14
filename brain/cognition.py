@@ -64,6 +64,8 @@ def eligible(record, request):
 
 def document(r):
     parts = [r.title, r.body, *r.applies_to]
+    for key, value in (r.attributes or {}).items():
+        parts.extend([key, value])
     if r.state:
         parts.extend([r.state.summary, r.state.next_action or ""])
     if r.claim:

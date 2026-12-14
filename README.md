@@ -2,48 +2,58 @@
 
 **Change agents. Keep your place.**
 
-Crossgrain gives you and your agents a shared memory in a GitHub repository you control. Keep the decision, the reference and the reason together. An authorized agent can open its own clone, retrieve a short working brief and propose a handoff for review.
+Give the next agent the reason for a decision, the right visual identity and the work still open. Crossgrain keeps that context in a private GitHub repository you own. Markdown holds the evidence. A local command follows the links and prepares a short brief with sources. Reviewed Git changes carry it forward.
 
 [![Watch the Crossgrain launch film](docs/identity/film.jpg)](https://github.com/AdvayRoy/BRAIN/releases/download/v1.1.0-rc.1/Crossgrain.mp4)
 
-**[Watch the film · 47 seconds](https://github.com/AdvayRoy/BRAIN/releases/download/v1.1.0-rc.1/Crossgrain.mp4)** · [4K poster](https://github.com/AdvayRoy/BRAIN/releases/download/v1.1.0-rc.1/Crossgrain-4K.png) · [Complete release kit](https://github.com/AdvayRoy/BRAIN/releases/download/v1.1.0-rc.1/Crossgrain-RC.zip) · [Release notes](https://github.com/AdvayRoy/BRAIN/releases/tag/v1.1.0-rc.1)
+[Launch film · 47 s](https://github.com/AdvayRoy/BRAIN/releases/download/v1.1.0-rc.1/Crossgrain.mp4) · [4K poster](https://github.com/AdvayRoy/BRAIN/releases/download/v1.1.0-rc.1/Crossgrain-4K.png) · [RC2 notes](docs/release.md) · [Visual identity](docs/identity/IDENTITY.md)
 
-This distribution includes Harborlight, a fictional museum project. Keep your own information in a separate private repository. The existing `brain` command, Markdown format and `brain.json` remain compatible with BRAIN Genesis.
+The original film shows the earlier five-profile setup. Today you choose from three editions, all using the same runtime.
 
-## Explore the example
+| Choose | What the next agent can recover |
+| --- | --- |
+| **Personal** | Your writing style, reading notes, routines, goals and commitments |
+| **Commercial** | Approved positioning, brand rules, technical standards and handoffs in an organization-owned repo |
+| **Builder** | Project state, architecture, design references, experiments and decisions |
 
-Download the [standalone Observatory](https://github.com/AdvayRoy/BRAIN/releases/download/v1.1.0-rc.1/Crossgrain-Observatory.html) and open it locally for a read-only tour.
+## Start with an agent
 
-For interactive retrieval, use Git and CPython 3.13 in the distribution directory.
+> Help me initialize my Crossgrain brain. Read the [onboarding guide](docs/onboarding.md). Start locally, offer one useful thing to remember and ask before importing data or connecting anything.
+
+This public repository contains fictional examples. **Keep your knowledge in an independent private repository.** Avoid public forks. Each audience needs its own brain.
+
+## Try it in a terminal
+
+Use Git and CPython 3.13. Review the release before executing it.
 
 ```sh
+git clone https://github.com/AdvayRoy/BRAIN.git crossgrain
+cd crossgrain
 python3.13 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-core.txt
-python -m brain desk --tour
+python -m brain context "Harborlight exhibit poster"
+python -m brain context "Harborlight technical report"
 ```
 
-Choose a task at the top of the map. Compare a poster with a technical report. Replay the signal, inspect a record and open **Agent brief**. Stop the local session with Ctrl-C. For a standalone copy run `python -m brain observe --tour` and open `.brain/observatory.html`.
-
-## Make your own
+See how the two tasks select different visual systems. Try `python -m brain desk --tour` for the optional Observatory. Then create your own brain from the distribution.
 
 ```sh
-python -m brain start ../my-vault
-cd ../my-vault
+python -m brain start ../my-brain
+cd ../my-brain
+python -m brain check
 python -m brain context "First practice"
 ```
 
-Press Enter to skip optional questions. Each vault starts its own Git history. The five editions share one runtime. No command here creates a remote or sends records anywhere.
+Skip any optional question. `start` creates independent history with no remote. If you skipped the first practice, add a choice with `python -m brain teach`. [Connect a private origin](docs/quickstart.md#connect-github) after review. No Crossgrain account, hosted service, external database or model key is required. Authorized agents work from separate clones even while your computer is off.
 
-- [Quickstart, editions and daily workflow](docs/quickstart.md)
-- [Owner guide](docs/using-brain.md) · [Agent instructions](AGENTS.md) · [Portable agent skill](brain/skills/crossgrain/SKILL.md)
-- [Example vault](knowledge/README.md) · [How retrieval works](docs/connectome.md)
-- [Optional lab interfaces](docs/operations.md) · [Architecture](docs/architecture.md) · [Historical Genesis verification](docs/genesis.md)
+## Put the next agent to work
 
-The CLI and standalone Observatory need no server, provider or database. The older scoped HTTP/MCP lab uses its own layout. Install `requirements.txt` for that lab or the full test suite, then run `python -m unittest discover -s tests`.
+> Initialize from my Crossgrain brain at [private URL] and establish your operational context for [task]. Follow AGENTS.md at accepted main. Cite the applicable records and uncertainties. Return any proposed handoff privately for review.
 
-Original code is under [Apache 2.0](LICENSE). See [Khala upstream attribution](brain/_vendor/khala/UPSTREAM.md), [Khala license](brain/_vendor/khala/LICENSE) and [Inter font license](brain/Inter-LICENSE.txt).
+A URL identifies the repository. Grant access separately. Agents with Git and Python run `brain agent` at the synchronized SHA. A reader with GitHub tools can follow Markdown links manually. Changes go through a task branch and independent review.
 
-## Project resources
-
-[Identity and wordmarks](docs/identity/IDENTITY.md) · [Editable film](https://github.com/AdvayRoy/BRAIN/releases/download/v1.1.0-rc.1/Crossgrain-Film-Source.zip) · [BRAIN Genesis V1 and earlier films](https://github.com/AdvayRoy/BRAIN/releases/tag/v1.0.0)
+- [Quickstart and everyday commands](docs/quickstart.md) · [Teach taste and style](docs/personalization.md) · [Owner guide](docs/using-brain.md)
+- [Agent setup by platform](docs/interoperability.md) · [Reusable skill](brain/skills/crossgrain/SKILL.md) · [Commercial pilot](docs/commercial.md)
+- [Security and updates](docs/security.md) · [Optional Graphify acquisition](docs/graphify.md) · [How recall works](docs/connectome.md) · [Separate scoped lab](docs/operations.md)
+- [Original code · Apache 2.0](LICENSE) · [Khala attribution](brain/_vendor/khala/UPSTREAM.md) · [Khala license](brain/_vendor/khala/LICENSE) · [Inter](brain/Inter-LICENSE.txt) · [Launch assets](https://github.com/AdvayRoy/BRAIN/releases/tag/v1.1.0-rc.1)
