@@ -167,6 +167,7 @@ function matches(r) {
     r.provenance.source,
     r.project_id,
     ...r.applies_to,
+    ...Object.values(r.attributes || {}),
     ...r.palette,
   ]
     .join(" ")
@@ -600,6 +601,7 @@ function detail(r) {
     Recorded: r.provenance.recorded_at.slice(0, 10),
     File: "knowledge/" + id + ".md",
     Reason: r.review_reason,
+    ...r.attributes,
   })) {
     if (v) {
       el(dl, "dt", k);
@@ -684,7 +686,7 @@ function setup() {
   );
   const selector = el(p, "select");
   selector.setAttribute("aria-label", "Preview edition");
-  options(selector, Object.keys(data.profiles), c?.edition || "builder");
+  options(selector, Object.keys(data.profiles), Object.hasOwn(data.profiles, c?.edition) ? c.edition : "builder");
   selector.style.marginTop = "22px";
   const area = el(p, "p");
   selector.onchange = () =>

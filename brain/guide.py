@@ -3,7 +3,7 @@
 from argparse import Namespace
 from pathlib import Path
 
-from .instance import DOMAINS, PROFILES, initialize, read_config, validate_config, write_config
+from .instance import DOMAINS, PRESETS, PRIMARY, initialize, read_config, validate_config, write_config
 
 
 def ask(label, default=""):
@@ -12,7 +12,7 @@ def ask(label, default=""):
 
 
 def choose(label, choices, default):
-    print("   " + " · ".join(choices))
+    print("   " + " · ".join(PRIMARY if choices is PRESETS else choices))
     while (answer := ask(label, default).lower()) not in choices:
         print("Pick one of the listed choices.")
     return answer
@@ -20,14 +20,24 @@ def choose(label, choices, default):
 
 def setup(root, directory=None):
     """Review the complete proposed profile before writing any files."""
+    if directory and not (root / "distribution.sha256").is_file():
+        raise ValueError("Use start from the distribution, or configure to change this instance.")
     current = None if directory else read_config(root)
     if not directory and not current:
         raise ValueError("Start your own instance first with start ../my-vault.")
     print("Crossgrain   /   Your vault\nEnter keeps the default. Skip anything private. Ctrl-C cancels.")
     print("Anyone with repository access can read its history. No remote will be created.")
     name = ask("What shall we call it?", current.name if current else "My vault")
-    edition = choose("Which edition fits?", PROFILES, current.edition if current else "builder")
-    domains = current.domains if current and current.edition == edition else PROFILES[edition]
+    edition = choose("Which edition fits?", PRESETS, current.edition if current else "builder")
+    domains = current.domains if current and current.edition == edition else PRESETS[edition]
+    if edition in {"commercial", "enterprise"}:
+        print(
+            "Use an organization-owned private repo per audience. Start with an approved product, brand or operating rule."
+        )
+    elif edition == "personal":
+        print("Start with a preference, writing style or routine. Keep different audiences separate.")
+    else:
+        print("Start with one project decision, design principle or engineering practice.")
     print("Available areas   " + "  ".join(DOMAINS))
     selection = ask("Choose areas separated by spaces, or '-' for none", " ".join(domains))
     fields = {
@@ -69,11 +79,15 @@ def setup(root, directory=None):
     from .__main__ import parser
     from .checkout import run
 
-    instruction = "\nNext, from " + result["directory"] + " run python -m brain desk"
+    instruction = (
+        "\nNext, from "
+        + result["directory"]
+        + " run python -m brain check. For a task brief use python -m brain context 'your task'."
+    )
     if first:
         brief = run(Path(result["directory"]), parser().parse_args(["context", "First practice"]))
         return brief + instruction
-    return "Created your empty vault." + instruction + " or python -m brain teach"
+    return "Created your empty vault." + instruction + " Add a first choice with python -m brain teach."
 
 
 def teach(root):

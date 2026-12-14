@@ -68,6 +68,7 @@ class Draft(StrictModel):
         return Namespace(
             **self.model_dump(),
             body_file=None,
+            attribute=[],
             claim=None,
             follows=None,
             stage=None,

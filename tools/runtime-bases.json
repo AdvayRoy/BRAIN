@@ -1,0 +1,53 @@
+{
+  "brain/__init__.py": [
+    "ad458fe117cb44c80ef6345e49d512c2e338f6cfb600d4d64d0fc1d3a0871f4c"
+  ],
+  "brain/__main__.py": [
+    "1228a73a8465311dbbb289b0f7f1d4b398bc55b6be33ea519ce10425c4f9bc0f",
+    "2067b4027c0b91a34ea1830639ea09796043bb62f41f0a2f651a18936ba63fa1",
+    "796b58a7c97daf9fe868d71c08306d5dbb6cc8a9e208dc6042c448aa0ee23de8"
+  ],
+  "brain/checkout.py": [
+    "186e23a521150f69e914de4df3e2b884b6c4fbbf30a05dca2600baf83c16dfec",
+    "425a359153c2292edb8ff06eb594a37960bde6fb9f2d7e079fa4d52a10ae9936",
+    "61fb904cfaeb5add0e4c4f797df27577b8cab18919a926f7c8eb63d7bb2cfc79"
+  ],
+  "brain/cognition.py": [
+    "21f1b30ca31052d8636584e2a6fe039cf3ffbbf6a3923311d9aa10676699d10d"
+  ],
+  "brain/desk.js": [
+    "4322e08505dd0bca7fbcc6c50ad75f75b823b9f64776b1691004c1fa92f63cba"
+  ],
+  "brain/desk.py": [
+    "681c26b68da7eae3e454f309226698e5d9aae97995b7a3396bf0c7adce78415a"
+  ],
+  "brain/guide.py": [
+    "79d927f7929c19118c49680bfc0cb2510642ea2673abcc94f53e76eb16231342"
+  ],
+  "brain/instance.py": [
+    "dae17dea02d3d68fe5eac491e2675a8461839958789484eaf02dce33314bcac4",
+    "fbef9f07f87216fa73f1677354d5c24c78b551363a20caadb3c2a3cc158b22cd"
+  ],
+  "brain/model.py": [
+    "a71c6cf9840dfae7218c2bd9da71696ac0b35811d5dca8252dded582543b62a7",
+    "b420a7d22bc8d9954ba1b37e769a8ffc90e47f7c231728f4ed786aa285e2974e"
+  ],
+  "brain/observatory.html": [
+    "158d9c58d02b6a48b91224d9643ebad14967d22c2c29acef2a432c61abce924e",
+    "8c3ba9eace32b14f7a7217dff1bf3e30ec7552d9d5fe44a17e64f6684b76f901"
+  ],
+  "brain/observatory.py": [
+    "05e5623c88983296570f61f85727dba812648f74adbcb3657a5a21cf82688bc1"
+  ],
+  "brain/repository.py": [
+    "a2ef6ca864c91b4d8ba1c81f3008ce654c3284d8c3f1cf76a3de4ae34fcd882f",
+    "c063715f67c3f6dbc80a898ebae84c7ddfcf87d0813604074f6195342bac3001"
+  ],
+  "brain/skills/crossgrain/SKILL.md": [
+    "7e77411afe2d39e524c69bfc1900e092d00e9be0568859569e1465ba2d782cde"
+  ],
+  "brain/vault.py": [
+    "107077be6aa988d12a828a45344c1403704fcd7696a1100805547df077c22cc8",
+    "39ba74c6dc20ce327da7bd215e81e12a94d08be1678147e55a5e3a7959d0016f"
+  ]
+}

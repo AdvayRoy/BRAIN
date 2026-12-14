@@ -1,5 +1,7 @@
 .venv/
 .brain/
+graphify-out/
+.graphify/
 __pycache__/
 .ruff_cache/
 *.py[cod]

@@ -1,4 +1,4 @@
-"""Run the prototype locally or call it from a terminal."""
+"""Crossgrain checkout commands and optional scoped lab."""
 
 import argparse
 import json
@@ -13,11 +13,14 @@ from .repository import ScopeRepository, bundle, restore_bundle
 
 
 def parser():
-    parser = argparse.ArgumentParser(prog="python -m brain")
+    parser = argparse.ArgumentParser(
+        prog="python -m brain",
+        description="Crossgrain • start a vault with start, teach a preference with teach, retrieve a brief with context. Run COMMAND --help for details.",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     from typing import get_args
 
-    from .instance import DOMAINS, PROFILES
+    from .instance import DOMAINS, PRESETS
     from .model import Kind
 
     kinds = tuple(kind for kind in get_args(Kind) if kind not in {"feedback", "proposal"})
@@ -33,8 +36,12 @@ def parser():
     setup = commands.add_parser("init", help="initialize an independent local brain")
     setup.add_argument("directory")
     setup.add_argument("--name", required=True)
-    setup.add_argument("--edition", choices=PROFILES, default="builder")
+    setup.add_argument(
+        "--edition", choices=PRESETS, metavar="{personal,commercial,builder}", default="builder"
+    )
     setup.add_argument("--owner")
+    setup.add_argument("--agent", action="append", default=[], help="expected agent ID, metadata only")
+    setup.add_argument("--contributions", choices=("suggest", "review", "read-only"), default="suggest")
     setup.add_argument("--purpose")
     setup.add_argument("--guidance", help="shared operating guidance, never permissions")
     setup.add_argument("--domain", choices=DOMAINS, action="append", default=[])
@@ -72,6 +79,13 @@ def parser():
     record.add_argument("--project")
     record.add_argument("--applies", action="append", default=[])
     record.add_argument("--palette", action="append", default=[])
+    record.add_argument(
+        "--attribute",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="scoped attribute, e.g. spacing=wide, exception=mobile",
+    )
     record.add_argument("--rel", action="append", default=[], metavar="TYPE:ID[:WEIGHT[:CONTEXTS]]")
     record.add_argument("--follows")
     record.add_argument("--claim", nargs=2, metavar=("KEY", "VALUE"))
@@ -84,6 +98,13 @@ def parser():
     update.add_argument("--revision", type=int, required=True)
     update.add_argument("--body")
     update.add_argument("--title")
+    update.add_argument(
+        "--attribute",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="add or replace a scoped attribute",
+    )
     update.add_argument("--rel", action="append", default=[], help="add TYPE:ID[:WEIGHT[:CONTEXTS]]")
     update.add_argument("--confirm-owner", action="store_true")
     lifecycle = update.add_mutually_exclusive_group()
@@ -102,6 +123,7 @@ def parser():
     for name, help_text in (
         ("recall", "retrieve from this checkout"),
         ("observe", "build the offline vault and optional activation replay"),
+        ("agent", "establish a brief at a verified, clean main snapshot"),
         ("context", "assemble a short, source-linked brief for an agent"),
     ):
         query = commands.add_parser(name, help=help_text)
@@ -114,8 +136,16 @@ def parser():
         query.add_argument("--use-case")
         query.add_argument("--limit", type=int, default=5)
         query.add_argument("--palette", action="append", default=[], metavar="HEX")
+        if name == "agent":
+            query.add_argument("--at", required=True, help="full SHA of accepted main after synchronization")
         if name == "recall":
             query.add_argument("--trace", action="store_true")
+            query.add_argument(
+                "--mode",
+                choices=("associative", "lexical", "gated"),
+                default="associative",
+                help="compare retrieval on the same project",
+            )
     add = commands.add_parser("add", help="write one new attributed evidence file for Git review")
     add.add_argument("id")
     add.add_argument("--actor", required=True)
@@ -126,6 +156,21 @@ def parser():
     add.add_argument("--project")
     add.add_argument("--follows")
     add.add_argument("--link", action="append", default=[], help="supported record ID, repeatable")
+    analyze = commands.add_parser(
+        "analyze", help="inspect selected committed Python files with optional Graphify"
+    )
+    analyze.add_argument("checkout", type=Path)
+    analyze.add_argument(
+        "--file",
+        action="append",
+        required=True,
+        help="permitted repository-relative Python file, repeat for dependencies",
+    )
+    analyze.add_argument("--project", required=True)
+    analyze.add_argument("--source", required=True, help="non-secret source repository ID")
+    analyze.add_argument("--draft", metavar="ID", help="save one bounded finding for review")
+    analyze.add_argument("--actor")
+    analyze.add_argument("--follows")
     check = commands.add_parser("check", help="validate knowledge and optionally compare with a base ref")
     check.add_argument("--base", help="accepted Git ref, for example origin/main")
     init = commands.add_parser("init-demo", help="create a new instance with fictional fixtures")
@@ -161,6 +206,8 @@ def main() -> int:
     args = parser().parse_args()
     if args.command in {
         "init",
+        "agent",
+        "analyze",
         "start",
         "configure",
         "teach",

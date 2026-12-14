@@ -1,4 +1,6 @@
-# Agent protocol
+# Synthetic Builder rehearsal
+
+Use the [current agent protocol](../AGENTS.md) in real instances. For this exercise start from an independent Builder example created with `--example` and an approved private synthetic origin. Never contribute instance records to the public distribution.
 
 Use the [root setup](../README.md) once per clone. The accepted branch is `main`. Work on a new branch from its current tip. Run these commands inside the Crossgrain checkout with its virtual environment active.
 
@@ -18,7 +20,7 @@ Read the record body, revision, project state and source. Follow the reported pa
 
 ## Contribute
 
-Only record an authorized, durable outcome. Give enough evidence to reproduce a result. For handoffs include the blocker and next action. Leave out transcripts, machine paths, credentials and personal data. In this public checkout use synthetic examples exclusively.
+Only record an authorized, durable outcome. Give enough evidence to reproduce a result. For handoffs include the blocker and next action. Leave out transcripts, machine paths, credentials and personal data. In this rehearsal use synthetic examples exclusively.
 
 ```sh
 python -m brain add pier-check-example --actor example-agent --kind finding --project harborlight --title "Pier replay check" --source synthetic:bench-series --body "Maximum 360 ms, one breach in five. Keep the room booking blocked." --follows pier-handoff --link cue-latency-decision

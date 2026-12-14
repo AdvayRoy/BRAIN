@@ -1,0 +1,14 @@
+*.md text eol=lf
+*.txt text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.svg text eol=lf
+.gitignore text eol=lf
+LICENSE* text eol=lf
+NOTICE text eol=lf
+*.woff2 binary
+*.jpg binary
+*.sha256 text eol=lf

@@ -22,9 +22,9 @@ Begin with an empty repo and one useful item. `--owner` and `--purpose` are opti
 | --- | --- |
 | Personal | An approved routine, interest or reflection. Check who can read the whole history. |
 | Builder | One project and next action, followed by a decision or visual identity. |
-| Enterprise | One authorized workflow or brand guideline. Use separate repos for separate trust boundaries. |
-| Research | A research question and a reproducible method with source and limitations. |
-| Custom | A named project and one domain. Add others as needed. |
+| Commercial | One authorized workflow or brand guideline. Use separate repos for separate trust boundaries. |
+| Optional research configuration | A research question and a reproducible method with source and limitations. |
+| Optional custom configuration | A named project and one domain. Add others as needed. |
 
 Ask an authorized agent “Help me initialize my Crossgrain.” It should confirm the edition and display name, explain audience and privacy, and offer to skip all other fields. Ask for one explicit preference, project or goal only if useful. Show the proposed values and source before recording anything personal. Initialize locally, run `check`, and try `context` using the first topic. Remote creation, account connection and importing personal data require their own authorization.
 
@@ -34,7 +34,7 @@ This checkout may have no remote. When authorized and ready to use GitHub, set t
 
 > Initialize from my authorized Crossgrain repository at [private repository URL] for [task]. Read AGENTS.md at accepted main. Use a separate clone or pin that SHA with your GitHub tools. Return bounded context with record IDs, applicable practices, project state, uncertainty and authorized next actions. Use it in your task environment. Keep Crossgrain materials in authorized locations. Propose a contribution only if I authorize writing.
 
-Shell agents run `python -m brain context "task" --project PROJECT --use-case CONTEXT` from the Crossgrain checkout. The command is read-only and includes sources and conflicts. Omit the project filter for reusable practices. `--limit 3` narrows the result. A use case is a hyphenated ID used consistently in records, links and tasks. Review the actual files for consequential decisions. A stored suggestion grants no permission. For JSON and diagnostic paths use `recall --trace`. For direct lookup use `search "words"`, `show ID` or `history ID`.
+Shell agents run `python -m brain context "task" --project PROJECT --use-case CONTEXT` from the Crossgrain checkout. The command is read-only and includes sources and conflicts. For accepted work use the [pinned agent command](quickstart.md#begin-a-task). `--limit 3` narrows the result. A use case is a hyphenated ID used consistently in records, links and tasks. Review the actual files for consequential decisions. A stored suggestion grants no permission. For JSON and diagnostic paths use `recall --trace`. For direct lookup use `search "words"`, `show ID` or `history ID`.
 
 With GitHub tools only, verify the destination and pin the accepted main SHA. Read AGENTS.md, brain.json when present and knowledge/README.md. Find relevant Markdown by project, title, type and applicability, follow available links and cite filenames plus SHA. Label this manual retrieval. If authorized to write, create a branch from that SHA, model a new file on the same record kind and use the same frontmatter contract. Verify the full diff and open a private PR. State that CLI validation is pending if you could not run it. With read-only access, send your suggested change privately to the operator.
 
@@ -73,7 +73,7 @@ git diff
 
 Use `--project ID --follows EVIDENCE_ID --link DECISION_ID` for linked evidence. Use a `handoff` with objective, source SHA, completed work, blockers and next action. Inspect new files as well as the Git diff. Fetch accepted main again and reconcile. Run `check --base origin/main`, stage only approved files and inspect the staged diff. Preflight and confirm push authorization, then push the branch and open a PR. For local-only rehearsal use `check --base HEAD` before committing. Repo review and authenticated Git actors establish actual authority. An actor string in YAML is attribution.
 
-Each canonical file is `knowledge/<id>.md` with matching YAML name and `brain.ref.id`, scope `workshop`, revision and kind. The YAML `brain` fields hold attribution, lifecycle, applicability, project, claim, palette, state and typed links. Record bodies are Markdown. Typing `--help` after a command lists its inputs. See a real file with `show` or open it in the vault. Conflicts compare structured `--claim KEY VALUE` entries in the same project. They are signals to inspect the evidence.
+Each canonical file is `knowledge/<id>.md` with matching YAML name and `brain.ref.id`, scope `workshop`, revision and kind. The YAML `brain` fields hold attribution, lifecycle, applicability, project, claim, palette, attributes, state and typed links. Record bodies are Markdown. Typing `--help` after a command lists its inputs. See a real file with `show` or open it in the vault. Conflicts compare structured `--claim KEY VALUE` entries in the same project. They are signals to inspect the evidence.
 
 - Check revision before updating. `update ID --revision N --actor ACTOR --source SOURCE --stage blocked --summary "…" --next-action "…"` records project state. `--task-status done` completes a task. `--archive "reason"` retires an accepted record from recall while preserving it and its incoming links. `--restore` brings it back with a new revision. Archive or confirmation changes need owner review through Git.
 - Correct immutable evidence by adding another finding that follows it. Consolidate by writing a separately reviewed lesson linked to the contributing evidence. Explain which parts generalize. Never delete the evidence to resolve a disagreement.

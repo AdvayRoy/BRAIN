@@ -1,1 +1,1 @@
-"""BRAIN's local, scoped knowledge service."""
+"""Crossgrain Git vault and optional scoped knowledge service."""

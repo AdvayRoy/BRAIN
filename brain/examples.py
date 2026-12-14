@@ -45,6 +45,8 @@ def seed(root: Path, edition):
                 raise ValueError("Invalid bundled example filename.")
             (root / "knowledge" / name).write_text(markdown, encoding="utf-8")
         return
+    if edition == "commercial":
+        edition = "enterprise"
     summary, kind, title, body = EXAMPLES[edition]
     records = [
         Record(
@@ -111,6 +113,147 @@ def seed(root: Path, edition):
                     actor="fixture-owner", source="synthetic:maple-notice-checklist", recorded_at=now()
                 ),
             )
+        )
+
+    def add(slug, kind, title, body, contexts=(), target="example-practice", **fields):
+        evidence = kind in {"handoff", "observation"}
+        records.append(
+            Record(
+                ref=Ref(scope="workshop", id=slug),
+                kind=kind,
+                title=title,
+                body=body,
+                basis="agent-reported" if evidence else "owner-confirmed",
+                lifecycle="evidence" if evidence else "active",
+                provenance=Provenance(
+                    actor="fixture-agent" if evidence else "fixture-owner",
+                    source="synthetic:" + slug,
+                    recorded_at=now(),
+                ),
+                project_id=None if kind == "identity" else "example-project",
+                applies_to=list(contexts),
+                links=[{"relation": "guides", "target": target, "contexts": list(contexts)}],
+                **fields,
+            )
+        )
+
+    if edition == "enterprise":
+        add(
+            "maple",
+            "identity",
+            "Maple Transit",
+            "Fictional publisher of route disruption notices for regional transit teams. Dispatch stays with the operator.",
+            target="example-project",
+        )
+        add(
+            "positioning",
+            "strategy",
+            "Approved sales positioning",
+            "Offer a supervised service notice pilot. Never promise automated dispatch, savings or delivery guarantees.",
+            ["sales", "marketing"],
+            "maple",
+            attributes={"audience": "transit operations leads", "avoid": "unverified performance claims"},
+        )
+        add(
+            "discovery",
+            "procedure",
+            "Sales discovery call",
+            "Ask how detours are verified. Offer a sample notice using invented routes. Request approval before outreach.",
+            ["sales"],
+            "positioning",
+        )
+        add(
+            "market-study",
+            "observation",
+            "Pilot interview",
+            "A fictional planner requested multilingual alerts. One interview cannot establish market demand.",
+            ["research", "marketing"],
+            "positioning",
+        )
+        add(
+            "rider-board",
+            "visual-identity",
+            "Platform notice board",
+            "Route first, then time range and a text alternative. Pair color with a label.",
+            ["station"],
+            palette=["#19384E", "#FFF9EA"],
+            attributes={
+                "typography": "large route numerals",
+                "contrast": "dark type on cream",
+                "exception": "Use monochrome for printouts.",
+            },
+        )
+        add(
+            "ingest",
+            "decision",
+            "Feed validation",
+            "Reject schedules with missing stop identifiers. Keep the last validated timetable.",
+            ["engineering-handoff"],
+            "notice-release",
+        )
+        add(
+            "new-shift",
+            "procedure",
+            "Dispatcher onboarding",
+            "Shadow one service change. Rehearse the duty review using a fictional route.",
+            ["onboarding"],
+            "notice-release",
+        )
+        add(
+            "dispatch-shift",
+            "handoff",
+            "Detour test",
+            "Sample timetable passed. Retest missing identifiers before any pilot.",
+            ["engineering-handoff"],
+            "ingest",
+        )
+    if edition == "personal":
+        add(
+            "reading-goal",
+            "ambition",
+            "Reading goal",
+            "Collect twelve essays on forgotten waterways and compare their arguments.",
+            ["reading"],
+        )
+        add(
+            "sunday",
+            "task",
+            "Sunday commitment",
+            "Return the borrowed canal atlas after the next reflection.",
+            ["reading"],
+            "reading-goal",
+            task_status="open",
+        )
+        add(
+            "field-notes",
+            "writing-style",
+            "Reading notebook",
+            "Use first person. Separate quotation from inference and record the page.",
+            ["reading"],
+        )
+        add(
+            "bookplate",
+            "visual-identity",
+            "Notebook bookplate",
+            "One engraved initial. Leave the margin free for annotations.",
+            ["notebook"],
+            attributes={"texture": "rough paper", "density": "sparse"},
+        )
+        add(
+            "library-card",
+            "visual-identity",
+            "Library index",
+            "Compact rows with dates aligned. No decoration.",
+            ["index"],
+            attributes={"spacing": "tight", "typography": "tabular digits"},
+        )
+        add(
+            "morning",
+            "reflection",
+            "After the walk",
+            "The canal walk made the atlas easier to understand. Pair the next chapter with a route.",
+            ["reading"],
+            "reading-goal",
         )
     for record in records:
         (root / "knowledge" / (record.ref.id + ".md")).write_text(encode(record, None), encoding="utf-8")
